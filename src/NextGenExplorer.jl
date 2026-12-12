@@ -6,6 +6,9 @@ neural mass model with gap junctions. Main entry points:
 
 - [`run_bifurcation`](@ref)(cfg): automatic bifurcation diagram (`make bif`)
 - [`run_simulation`](@ref)(cfg): time simulation, same parameters (`make sim`)
+- [`run_field_simulation`](@ref)(cfg): field time simulation on a ring, perturbed along a chosen mode (`make simfield`)
+- [`run_select`](@ref), [`run_events`](@ref), [`run_simpast`](@ref): the pipeline stages (`make select`, `make events`, `make simpast`)
+- [`run_pipeline`](@ref)(cfg): all stages chained (`make pipeline`)
 - [`run_field`](@ref)(cfg): field instabilities: bulk Hopf, Turing, Turing–Hopf (`make field`)
 - [`run_sensitivity`](@ref)(cfg): how much each parameter moves each bifurcation (`make sensitivity`)
 - [`run_sample`](@ref)(cfg): sample many parameters, label regimes (`make sample`)
@@ -28,17 +31,22 @@ include("model.jl")
 include("config.jl")
 include("explore_mass.jl")
 include("simulate.jl")
+include("simulate_field.jl")
 include("events.jl")
 include("field.jl")
 include("sensitivity.jl")
 include("field_scan.jl")
 include("sample.jl")
 include("sweep.jl")
+include("pipeline.jl")
 
 export point_rhs!, point_rhs, point_jacobian, find_equilibria, steady_residuals, synchrony,
        load_config, model_params, param_lens,
        explore_point_model, summarize, plot_atlas, run_bifurcation,
-       simulate_mass, run_simulation,
+       simulate_mass, run_simulation, initial_state, describe_states, pick_state, leading_mode,
+       RingGrid, field_rhs, simulate_field, run_field_simulation, homogeneous_field_state,
+       add_field_mode!, measured_growth, classify_field_run, save_field_run,
+       run_pipeline, pipeline_sets, run_select, run_events, run_simpast, read_events, write_param_file,
        locate_events, Event, Probe, MASS, field_level,
        field_params, field_steady_states, field_matrix, dispersion, unstable_modes, regime,
        sensitivity, run_sensitivity, run_field, field_onset_map,

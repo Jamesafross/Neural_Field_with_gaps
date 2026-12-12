@@ -30,6 +30,9 @@ a few minutes.
 | `make sensitivity` | Which parameters move each bifurcation most | ~1 min |
 | `make sample` | Samples many parameters and labels the regimes | minutes |
 | `make sweep` | Re-runs `make bif` for several values of a third parameter | minutes per value |
+| `make simfield` | Field time simulation on a ring, kicked along the critical mode | ~1 min |
+| `make select` / `make events` / `make simpast` | The pipeline stages one at a time (see [pipeline.md](pipeline.md)) | seconds to minutes |
+| `make pipeline` | All three stages chained, with a summary | minutes |
 | `make test` | Fast tests of the model code | ~1 min first time |
 
 Without make, the same commands are:
