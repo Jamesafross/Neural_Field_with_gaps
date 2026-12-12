@@ -1,0 +1,46 @@
+# Shared parameter file.
+# Every command (bifurcation runs AND simulations) reads the [model] section
+# from here, so a simulation always uses exactly the parameters of the
+# continuation it is checking. Override single values on the command line,
+# e.g.  make sim SET="etaI=-14.5"   or   SET="explore.range1=[-20.0,0.0]"
+#
+# Defaults: Byrne et al. (2022) Fig 6 E–I values, gap junctions I–I only.
+# Index convention: kappaAB / alphaAB = onto population A FROM population B.
+
+[model]
+synapses = "current"   # "current" (Byrne et al. 2022) or "conductance" (voltage shunts, thesis Ch 4.4/6)
+tauE = 1.0
+tauI = 1.0
+DeltaE = 0.5        # heterogeneity (Lorentzian half-width)
+DeltaI = 0.5
+etaE = 5.0          # mean background drive
+etaI = -3.0
+kappavE = 0.0       # gap-junction strength (I–I only)
+kappavI = 0.5
+kappaEE = 15.0      # synaptic strengths
+kappaEI = -15.0
+kappaIE = 25.0
+kappaII = -15.0
+alphaEE = 0.2       # synaptic rates (1 / time-to-peak)
+alphaEI = 0.07
+alphaIE = 0.1
+alphaII = 0.06
+
+[explore]           # mass-model continuation (make bif)
+param1 = "etaI"     # main parameter
+range1 = [-40.0, 10.0]
+param2 = "kappavI"  # second parameter for fold / Hopf curves
+range2 = [0.0, 2.0]
+n_seeds = 9         # parameter values at which all steady states are searched for
+periodic_orbits = true
+max_steps = 2000
+max_steps_codim2 = 2000
+max_steps_po = 300
+
+[simulate]          # time simulation (make sim)
+t_end = 2000.0
+t_plot = 200.0      # length of the final window shown in the time-series plot
+save_every = 0.05
+initial = "steady_state"   # "steady_state" (+ perturbation) or a list of 12 numbers
+which_state = 1            # if several steady states exist, start near this one
+perturbation = 1e-3        # relative kick to R_E and R_I
