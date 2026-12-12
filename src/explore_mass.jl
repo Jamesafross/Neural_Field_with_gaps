@@ -13,7 +13,7 @@
 #      period doublings and Neimark–Sacker points are detected.
 #   5. From BT / ZH / HH points, switch onto the curves that start there.
 #
-# Run it with `make bif` (see README.md). Written against BifurcationKit v0.9.
+# Run it with `make analyse MODE=bif` (see README.md). Written against BifurcationKit v0.9.
 
 # --------------------------------------------------------------------------
 # Settings
@@ -330,7 +330,7 @@ function plot_atlas(res)
 end
 
 # --------------------------------------------------------------------------
-# Entry point used by scripts/bif_mass.jl
+# Entry point used by scripts/run.jl analyse bif
 
 """
     run_bifurcation(cfg)

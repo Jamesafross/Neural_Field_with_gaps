@@ -21,7 +21,7 @@ Index convention: `XAB` means **onto population A from population B**
 
 Default values: Byrne et al. (2022) Fig 6, with gap junctions moved to I–I.
 
-## [explore] (used by `make bif`)
+## [explore] (used by `make analyse MODE=bif`)
 
 | Name | Meaning |
 |---|---|
@@ -60,7 +60,7 @@ in `params/potassium_thesis.toml`; see [potassium.md](potassium.md).
 | `t_plot` | length of the final window used for the plot and the summary |
 | `save_every` | output time step |
 | `initial` | `"steady_state"` or a list of numbers, one per state (12; 13 with the analytical K⁺ model; 16 with the thesis one; order in [model.md](model.md)) |
-| `which_state` | which steady state to start from: a number (as listed by `make check` / `make sim`, 1 = lowest R_E), `"stable"`, `"unstable"`, `"lowest"` or `"highest"` |
+| `which_state` | which steady state to start from: a number (as listed by `make analyse` / `make sim`, 1 = lowest R_E), `"stable"`, `"unstable"`, `"lowest"` or `"highest"` |
 | `perturb` | `"relative"` (R_E × (1+a), R_I × (1−a)), `"eigenvector"` (along the leading eigenvector of the Jacobian: the mode that grows, or decays slowest), `"random"` or `"none"` |
 | `amplitude` | size a of the kick (the old key `perturbation` still works and means `perturb = "relative"`) |
 | `seed` | random seed for `perturb = "random"` |
@@ -69,7 +69,7 @@ Note that a slowly growing oscillation can need a long `t_end`: with the
 default parameters the steady state is a weakly unstable focus and the large
 oscillation only appears after ~1000 time units.
 
-## [simulate_field] (used by `make simfield` and `make pipeline`)
+## [simulate_field] (used by `make sim FIELD=1` and `make pipeline`)
 
 See [simulation.md](simulation.md) for how the field simulation works.
 
@@ -97,9 +97,9 @@ See [pipeline.md](pipeline.md).
 | `types` | bifurcation types to simulate past (`hopf`, `turing`, `turing_hopf`, `real`, `short_wave`) |
 | `offset` | how far past each bifurcation, × width of `explore.range1` |
 | `max_sims` | cap on the number of simulations |
-| `events_file` | for `make simpast`: an events.csv to use instead of this file's own |
+| `events_file` | for `make pipeline STAGE=simpast`: an events.csv to use instead of this file's own |
 | `simulate_set` | also simulate the parameter set itself when it is already unstable with a wanted mode |
-| `continuation` | also run the full mass-model continuation (`make bif`) for each set |
+| `continuation` | also run the full mass-model continuation (`make analyse MODE=bif`) for each set |
 
 ## [field], [field_scan], [sensitivity], [sample], [sweep]
 
@@ -115,5 +115,5 @@ does. Field parameters: `kernel` (or `kernelEE` … per connection),
 booleans and lists are parsed as TOML; anything else as text:
 
 ```
-make bif SET="synapses=conductance explore.param1=etaE explore.range1=[-2.0,6.0]"
+make analyse MODE=bif SET="synapses=conductance explore.param1=etaE explore.range1=[-2.0,6.0]"
 ```

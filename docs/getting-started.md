@@ -21,26 +21,31 @@ a few minutes.
 
 ## 2. First runs
 
+There are six commands (`setup`, `test`, `analyse`, `sim`, `explore`,
+`pipeline`); each takes a mode (`MODE=…`, `FIELD=1` for `sim`, `STAGE=…` for
+`pipeline`) and the usual `PARAMS=`, `MODEL=`, `SET=`. `make help` lists
+everything.
+
 | Command | What it does | Time |
 |---|---|---|
-| `make check` | Lists every steady state and whether it is stable | seconds |
+| `make analyse` | Lists every steady state and whether it is stable | seconds |
 | `make sim` | Simulates the model and plots the time series | ~1 min first time |
-| `make bif` | Computes the full automatic bifurcation diagram | minutes |
-| `make field` | Field instabilities (bulk Hopf, Turing, Turing–Hopf) and onset map | ~1 min |
-| `make sensitivity` | Which parameters move each bifurcation most | ~1 min |
-| `make sample` | Samples many parameters and labels the regimes | minutes |
-| `make sweep` | Re-runs `make bif` for several values of a third parameter | minutes per value |
-| `make simfield` | Field time simulation on a ring, kicked along the critical mode | ~1 min |
-| `make select` / `make events` / `make simpast` | The pipeline stages one at a time (see [pipeline.md](pipeline.md)) | seconds to minutes |
+| `make analyse MODE=bif` | Computes the full automatic bifurcation diagram | minutes |
+| `make analyse MODE=field` | Field instabilities (bulk Hopf, Turing, Turing–Hopf) and onset map | ~1 min |
+| `make explore MODE=sensitivity` | Which parameters move each bifurcation most | ~1 min |
+| `make explore MODE=sample` | Samples many parameters and labels the regimes | minutes |
+| `make explore MODE=sweep` | Re-runs `make analyse MODE=bif` for several values of a third parameter | minutes per value |
+| `make sim FIELD=1` | Field time simulation on a ring, kicked along the critical mode | ~1 min |
+| `make pipeline STAGE=select` (or `events`, `simpast`) | The pipeline stages one at a time (see [pipeline.md](pipeline.md)) | seconds to minutes |
 | `make pipeline` | All three stages chained, with a summary | minutes |
 | `make test` | Fast tests of the model code | ~1 min first time |
 
 Without make, the same commands are:
 
 ```
-julia --project=. scripts/check.jl
-julia --project=. scripts/sim_mass.jl
-julia --project=. scripts/bif_mass.jl
+julia --project=. scripts/run.jl analyse
+julia --project=. scripts/run.jl sim mass
+julia --project=. scripts/run.jl analyse bif
 ```
 
 Each reads `params/default.toml` unless told otherwise.
@@ -52,14 +57,14 @@ There are three ways, from quickest to most permanent:
 1. **One-off override** on the command line (the file is not changed):
    ```
    make sim SET="etaI=-14.5"
-   make bif SET="kappavI=1.0 explore.param2=kappaIE explore.range2=[10.0,40.0]"
-   julia --project=. scripts/sim_mass.jl etaI=-14.5
+   make analyse MODE=bif SET="kappavI=1.0 explore.param2=kappaIE explore.range2=[10.0,40.0]"
+   julia --project=. scripts/run.jl sim mass etaI=-14.5
    ```
    A bare `name=value` sets a `[model]` parameter. `section.name=value` sets
    anything else (`explore.…`, `simulate.…`).
 
 2. **Another parameter file**: copy `params/default.toml` to
-   `params/my_set.toml`, edit, and run `make bif PARAMS=params/my_set.toml`.
+   `params/my_set.toml`, edit, and run `make analyse MODE=bif PARAMS=params/my_set.toml`.
    `params/shunting.toml` (conductance-based synapses, thesis Ch 4.4/6) is an
    example.
 
@@ -69,7 +74,7 @@ There are three ways, from quickest to most permanent:
 
 ## 4. Typical workflow
 
-1. `make bif` and open `results/default/bif_mass/atlas.png` and `summary.txt`.
+1. `make analyse MODE=bif` and open `results/default/bif_mass/atlas.png` and `summary.txt`.
 2. Pick a point of interest, e.g. just past a Hopf at `etaI = -14`.
 3. `make sim SET="etaI=-13.5"` to see what the dynamics actually do there.
 4. Adjust `[explore]` ranges or parameters and repeat.

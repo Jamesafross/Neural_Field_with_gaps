@@ -5,7 +5,7 @@
 # e.g.  make sim SET="etaI=-14.5"   or   SET="explore.range1=[-20.0,0.0]"
 #
 # Defaults: Byrne et al. (2022) Fig 6 E–I values, gap junctions I–I only
-# (variant "gap-ii"). Try another model with e.g.  make bif MODEL=gap-all
+# (variant "gap-ii"). Try another model with e.g.  make analyse MODE=bif MODEL=gap-all
 # Index convention: kappaAB / alphaAB = onto population A FROM population B.
 
 [model]
@@ -29,7 +29,7 @@ alphaEI = 0.07
 alphaIE = 0.1
 alphaII = 0.06
 
-[explore]           # mass-model continuation (make bif)
+[explore]           # mass-model continuation (make analyse MODE=bif)
 param1 = "etaI"     # main parameter
 range1 = [-40.0, 10.0]
 param2 = "kappavI"  # second parameter for fold / Hopf curves
@@ -45,12 +45,12 @@ t_end = 2000.0
 t_plot = 200.0      # length of the final window shown in the time-series plot
 save_every = 0.05
 initial = "steady_state"   # "steady_state" (+ perturbation) or a list of 12 numbers
-which_state = 1            # number (1 = lowest R_E; make check lists them), "stable", "unstable", "lowest", "highest"
+which_state = 1            # number (1 = lowest R_E; make analyse lists them), "stable", "unstable", "lowest", "highest"
 perturb = "relative"       # "relative", "eigenvector" (leading mode), "random" or "none"
 amplitude = 1e-3
 
 
-[simulate_field]    # field time simulation on a ring (make simfield; also used by make pipeline)
+[simulate_field]    # field time simulation on a ring (make sim FIELD=1; also used by make pipeline)
 t_end = 500.0
 save_every = 0.5
 n_x = "auto"               # grid points (even), or "auto": spacing ≤ smallest σ / 4
@@ -73,9 +73,9 @@ offset = 0.03              # how far past each bifurcation, × width of explore.
 max_sims = 20
 events_file = ""          # simpast: events.csv to use (default: this file's results)
 simulate_set = true        # also simulate the set itself if it is already unstable
-continuation = false       # also run make bif for each set (slower)
+continuation = false       # also run make analyse MODE=bif for each set (slower)
 
-[field]             # spatial model (make field / sample / sensitivity with level = "field")
+[field]             # spatial model (make analyse MODE=field / sample / sensitivity with level = "field")
 kernel = "exponential"     # "exponential" or "wizard_hat"; per connection: kernelEI = "..."
 sigmaEE = 1.0              # spatial scales (onto A from B)
 sigmaEI = 2.0
@@ -86,17 +86,17 @@ k_max = 5.0                # largest wavenumber tested
 n_k = 200                  # number of wavenumbers in [0, k_max]
 domain_length = 0.0        # > 0: only the modes 2πn/L of a ring of length L
 
-[field_scan]        # make field
+[field_scan]        # make analyse MODE=field
 n1 = 150            # grid along param1 (events are then refined by bisection)
 n2 = 30             # values of param2 for the onset map
 
-[sensitivity]       # make sensitivity
+[sensitivity]       # make explore MODE=sensitivity
 level = "mass"      # "mass" or "field"
 parameters = "all"  # or a list, e.g. ["etaE", "kappaEE", "kappavI"]
 rel_step = 0.01
 n_grid = 300
 
-[sample]            # make sample
+[sample]            # make explore MODE=sample
 n = 500
 method = "lhs"      # "lhs" (Latin hypercube) or "random"
 seed = 1
@@ -108,7 +108,7 @@ etaI = [-30.0, 10.0]
 kappavI = [0.0, 1.5]
 c = [0.1, 10.0]
 
-[sweep]             # make sweep (mass-model continuation for each value)
+[sweep]             # make explore MODE=sweep (mass-model continuation for each value)
 param3 = "etaE"
 values = [3.0, 4.0, 5.0, 6.0, 7.0]   # or: range = [3.0, 7.0] and n = 5
 periodic_orbits = false

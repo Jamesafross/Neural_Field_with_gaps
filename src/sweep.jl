@@ -1,6 +1,6 @@
 # sweep.jl
 # Re-run the two-parameter continuation (explore_point_model) for several
-# values of a third parameter (`make sweep`), and see how fold / Hopf curves
+# values of a third parameter (`make explore MODE=sweep`), and see how fold / Hopf curves
 # and codim-2 points move, appear and disappear.
 
 """

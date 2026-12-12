@@ -51,12 +51,12 @@ t_end = 5000.0
 t_plot = 500.0
 save_every = 0.1
 initial = "steady_state"
-which_state = 1            # number (1 = lowest R_E; make check lists them), "stable", "unstable", "lowest", "highest"
+which_state = 1            # number (1 = lowest R_E; make analyse lists them), "stable", "unstable", "lowest", "highest"
 perturb = "relative"       # "relative", "eigenvector" (leading mode), "random" or "none"
 amplitude = 1e-3
 
 
-[simulate_field]    # field time simulation on a ring (make simfield; also used by make pipeline)
+[simulate_field]    # field time simulation on a ring (make sim FIELD=1; also used by make pipeline)
 t_end = 2000.0
 save_every = 1.0
 n_x = "auto"               # grid points (even), or "auto": spacing ≤ smallest σ / 4
@@ -79,7 +79,7 @@ offset = 0.03              # how far past each bifurcation, × width of explore.
 max_sims = 20
 events_file = ""          # simpast: events.csv to use (default: this file's results)
 simulate_set = true        # also simulate the set itself if it is already unstable
-continuation = false       # also run make bif for each set (slower)
+continuation = false       # also run make analyse MODE=bif for each set (slower)
 
 [field]             # thesis Table 6.1 (1D): exponential kernels, long-range inhibition
 kernel = "exponential"

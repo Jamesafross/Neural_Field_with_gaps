@@ -11,9 +11,9 @@ variant = "gap-ii-potassium"
 or for a single run, with any command:
 
 ```
-make bif MODEL=gap-all
-make sample MODEL=nogap-potassium PARAMS=params/potassium.toml
-make models          # list them
+make analyse MODE=bif MODEL=gap-all
+make explore MODE=sample MODEL=nogap-potassium PARAMS=params/potassium.toml
+make analyse MODE=models          # list them
 ```
 
 | Name | Gap junctions | K⁺ | Extra states |

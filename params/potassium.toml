@@ -45,7 +45,7 @@ gKE = 1.0           # η_E shift per unit ln K (Nernst)
 gKI = 1.0           # η_I shift per unit ln K
 sK = -1.0           # gap factor exp(sK (K - 1)); signed
 DK = 1.0            # K⁺ diffusion (field only)
-t_end = 20000.0     # length of the simulated trajectory in `make potassium`
+t_end = 20000.0     # length of the simulated trajectory in `make analyse MODE=potassium`
 
 [explore]
 param1 = "gammaK"

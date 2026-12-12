@@ -1,7 +1,7 @@
 # simulate_field.jl
 # Time simulation of the E–I neural FIELD model on a ring (periodic 1D
 # domain), with the same kernels, delays and parameters as the stability
-# analysis in field.jl (`make simfield`).
+# analysis in field.jl (`make sim FIELD=1`).
 #
 # Method (pseudo-spectral, exact in the linear part):
 # - R and V of both populations live on a grid x_j = jL/N.
@@ -240,7 +240,7 @@ end
 """
     field_sim_settings(cfg)
 
-Settings of `make simfield` from `[simulate_field]` (falling back to
+Settings of `make sim FIELD=1` from `[simulate_field]` (falling back to
 `[simulate]` for `which_state`): see docs/parameters.md.
 """
 field_sim_settings(cfg) = merge(Dict{String,Any}("which_state" => get(get(cfg, "simulate", Dict()), "which_state", 1)),
@@ -454,7 +454,7 @@ end
 """
     run_field_simulation(cfg)
 
-`make simfield`: simulate the field model with [model], [field] and
+`make sim FIELD=1`: simulate the field model with [model], [field] and
 [simulate_field] from `cfg`; saves results in results/<name>/sim_field/.
 """
 function run_field_simulation(cfg)

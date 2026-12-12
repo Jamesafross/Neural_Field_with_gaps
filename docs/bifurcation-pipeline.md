@@ -1,4 +1,4 @@
-# The automatic bifurcation pipeline (`make bif`)
+# The automatic bifurcation pipeline (`make analyse MODE=bif`)
 
 `explore_point_model` replaces the XPP/AUTO workflow (find a fixed point by
 Monte Carlo, then click through AUTO) with five automatic steps:

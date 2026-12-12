@@ -1,4 +1,4 @@
-# Extracellular K⁺ (`make potassium`)
+# Extracellular K⁺ (`make analyse MODE=potassium`)
 
 There are two K⁺ models. The **analytical** one (all `-potassium` variants,
 `params/potassium.toml`, 6 parameters) is described in [models.md](models.md).
@@ -26,17 +26,17 @@ etaE, etaI and kappavI are ignored, because they become state variables.
 
 ## Everything else still works
 
-- `make check`, `make sim`: full model with K.
-- `make bif PARAMS=params/potassium_thesis.toml`: continuation in any parameter,
+- `make analyse`, `make sim`: full model with K.
+- `make analyse MODE=bif PARAMS=params/potassium_thesis.toml`: continuation in any parameter,
   including the K⁺ ones (default: `A1`, then `delta` for codim-2 curves).
   With `params/potassium.toml` (analytical model): `gammaK`, then `sK`.
-- `make field`: the K row of the field matrix includes diffusion −A4 k²/β_K
+- `make analyse MODE=field`: the K row of the field matrix includes diffusion −A4 k²/β_K
   (analytical model: −D_K k²/τ_K),
   so K diffusion can create or suppress patterns.
-- `make sensitivity`, `make sample`, `make sweep`: K⁺ parameters (`A1`,
+- `make explore MODE=sensitivity`, `make explore MODE=sample`, `make explore MODE=sweep`: K⁺ parameters (`A1`,
   `delta`, `D1`, …) can be sampled, swept and ranked like any other.
 
-## Fast–slow picture (`make potassium PARAMS=params/potassium.toml`)
+## Fast–slow picture (`make analyse MODE=potassium PARAMS=params/potassium.toml`)
 
 Works for both K⁺ models. Freezing K gives the 12-dimensional fast neural
 system with η and κv set by K. `fast_slow.png` shows its steady states against K (black stable, grey

@@ -6,15 +6,15 @@ so a point you pick on a diagram is the point you simulate.
 | Command | Model | Settings |
 |---|---|---|
 | `make sim` | mass (point) model | `[simulate]` |
-| `make simfield` | field on a ring (1D, periodic) | `[simulate_field]` and `[field]` |
+| `make sim FIELD=1` | field on a ring (1D, periodic) | `[simulate_field]` and `[field]` |
 
 ## 1. Choosing the parameter set
 
 ```
-make simfield PARAMS=params/shunting.toml                    # another file
-make simfield SET="etaI=-13.9"                               # one-off change
-make simfield SET="etaI=-13.9 simulate_field.k=1.2"          # any section.key
-make simfield PARAMS=results/default__etaI=-13.9/field/params_used.toml   # rerun a result
+make sim FIELD=1 PARAMS=params/shunting.toml                    # another file
+make sim FIELD=1 SET="etaI=-13.9"                               # one-off change
+make sim FIELD=1 SET="etaI=-13.9 simulate_field.k=1.2"          # any section.key
+make sim FIELD=1 PARAMS=results/default__etaI=-13.9/field/params_used.toml   # rerun a result
 ```
 
 Every result folder holds `params_used.toml`, the exact parameters it used.
@@ -33,7 +33,7 @@ R_E, with its leading growth rate and mode type, for example:
 
 `which_state` picks one: a number from that list, or `"stable"`,
 `"unstable"` (the first of each), `"lowest"`, `"highest"`.
-`make check` prints the same list for the mass model.
+`make analyse` prints the same list for the mass model.
 
 ## 3. Choosing the perturbation
 
@@ -68,7 +68,7 @@ Measured growth of the target mode: 0.00609 (predicted 0.00612)
 End state: waves, dominant k = 1.309
 ```
 
-The predicted λ comes from the same linearisation as `make field`; the
+The predicted λ comes from the same linearisation as `make analyse MODE=field`; the
 measured growth is fitted from the amplitude of that mode during the linear
 phase (for k = 0, from the peaks of the spatial mean's oscillation). Close agreement confirms that the simulation and the stability
 analysis describe the same model. The end state is classified as decayed to the homogeneous state, still

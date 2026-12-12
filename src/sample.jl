@@ -1,6 +1,6 @@
 # sample.jl
 # Sample many parameters at once and label each sample by its regime
-# (`make sample`): where in parameter space are static patterns, waves,
+# (`make explore MODE=sample`): where in parameter space are static patterns, waves,
 # bulk oscillations, bistability…?
 
 """
