@@ -172,4 +172,19 @@ const ROOT = dirname(@__DIR__)
             @test maximum(abs, Jv .- target) < 1e-4 * (1 + maximum(abs, target))
         end
     end
+
+    @testset "thesis presets" begin
+        names = collect(keys(presets()))
+        @test length(names) >= 15
+        for n in names
+            cfg = load_preset(n)                       # every preset loads and builds parameters
+            @test model_params(cfg) isa NamedTuple
+        end
+        cfg = load_preset("thesis_fig4_5b")
+        ok, _, found = check_expectation(cfg, presets()["thesis_fig4_5b"]["check"][1], "mass")
+        @test ok                                       # Hopf at etaI ≈ 3 (thesis Fig 4.5b)
+        cfg = load_preset("thesis_fig4_18")            # tie: all gap strengths move together
+        q = NextGenExplorer.set(model_params(cfg), NextGenExplorer.explore_lens(cfg), 0.3)
+        @test q.kappavE == q.kappavI == q.kappavEI == 0.3
+    end
 end

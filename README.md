@@ -6,7 +6,7 @@ and 6), in Julia with BifurcationKit.
 
 ## Quick start
 
-Six commands, each with a mode:
+Seven commands, each with a mode:
 
 ```
 make setup                     # first time: install packages
@@ -28,10 +28,14 @@ make explore MODE=sensitivity  # which parameters move each bifurcation most
 make pipeline                  # sample -> bifurcations -> simulate past each one
 make pipeline STAGE=select     # ... or one stage: select | events | simpast
 
+make reproduce PRESET=thesis_fig4_10   # check a thesis figure and redraw it
+make reproduce MODE=list       # all thesis presets
+
 make help                      # all commands and modes
 ```
 
-Options for every command: `PARAMS=params/shunting.toml` (parameter file),
+Options for every command: `PARAMS=params/shunting.toml` (parameter file) or
+`PRESET=thesis_fig4_18` (a named set from params/presets.toml),
 `MODEL=gap-all-potassium` (named model), `SET="etaI=-14.5 simulate.t_end=500"`
 (one-off changes).
 
@@ -46,6 +50,7 @@ e.g. `scripts/run.jl analyse bif params/shunting.toml etaE=0.3`; `scripts/run.jl
 - [docs/bifurcation-pipeline.md](docs/bifurcation-pipeline.md): what `make analyse MODE=bif` does and how to read its output
 - [docs/field.md](docs/field.md): field instabilities (`make analyse MODE=field`), kernels, mode types
 - [docs/simulation.md](docs/simulation.md): choosing parameter sets, steady states and perturbations for `make sim` / `make sim FIELD=1`
+- [docs/reproducing.md](docs/reproducing.md): thesis presets (`PRESET=…`) and `make reproduce`, with what matches and what does not
 - [docs/pipeline.md](docs/pipeline.md): the whole chain in one command (`make pipeline`)
 - [docs/exploring-parameter-space.md](docs/exploring-parameter-space.md): sensitivity, sampling, sweeps
 - [docs/models.md](docs/models.md): named models (gap layouts × K⁺), E–I gaps, the analytical K⁺ model

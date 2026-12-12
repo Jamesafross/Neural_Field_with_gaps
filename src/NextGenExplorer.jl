@@ -25,6 +25,7 @@ module NextGenExplorer
 
 using LinearAlgebra, Printf, Random, TOML
 using BifurcationKit
+import BifurcationKit: set   # extended for TiedLens (reproduce.jl)
 const BK = BifurcationKit
 import OrdinaryDiffEq as ODE
 using Plots
@@ -43,9 +44,11 @@ include("field_scan.jl")
 include("sample.jl")
 include("sweep.jl")
 include("pipeline.jl")
+include("reproduce.jl")
 include("commands.jl")
 
-export run_check, list_models, config_from_args,
+export run_check, list_models, config_from_args, apply_overrides!,
+       presets, load_preset, run_reproduce, reproduce_all, list_presets, mass_crossings, field_crossings, check_expectation,
        point_rhs!, point_rhs, point_jacobian, find_equilibria, steady_residuals, synchrony,
        load_config, model_params, param_lens,
        explore_point_model, summarize, plot_atlas, run_bifurcation,

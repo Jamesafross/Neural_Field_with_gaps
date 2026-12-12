@@ -1,0 +1,774 @@
+# Thesis presets: parameter sets from J. Ross, PhD thesis (2025), for
+# PRESET=<name>. One table per figure or result.
+#
+# Each table has
+#   variant, [*.model]           model values (names as in params/*.toml; kappaAB = onto A from B)
+#   [*.field]                    kernel, sigmas, c (field results only)
+#   command                      check | bif | field | sim | simfield
+#   [*.vary]                     param1/range1 (and param2/range2) as in the figure
+#   [*.expect]                   what to check, with thesis numbers ("thesis_*"),
+#                                our independent Python numbers ("python_*"), and figure/page
+#   unconfirmed = [...]          values that could not be confirmed from the thesis text
+#
+# Python cross-checks use the same equations as src/model.jl and src/field.jl
+# (exact steady states, state-space field spectrum, k grid step 0.05).
+#
+# Notes that apply throughout
+# - Ch 4.2–4.3 single-population results are embedded in the 2-population
+#   model: E is the population, I is switched off (kappaEI = kappaIE =
+#   kappaII = 0), and its gap is kappavE, so the variant is "gap-all" with
+#   kappavI = kappavEI = 0. The I population is then uncoupled and stable.
+# - The thesis's "γ" in Ch 4 field captions is the Lorentzian width Δ.
+# - Thesis Ch 4 delays: τ_ab(x) = |x|/c (no fixed delay τ0).
+# - Some thesis results vary several parameters together (all gap strengths
+#   at once; kappaEE with kappaEI/IE/II scaled by fixed ratios). The single
+#   lens explorer can't do that; those tables have [*.tie], meaning
+#   "set these as the given multiple of param1".
+# - 2D results (Figs 4.13–4.16, 4.20–4.24, 6.8–6.14) are left out: the
+#   explorer is 1D, and the 2D exponential kernel's transform is not rational.
+
+# ---------------------------------------------------------------------------
+# Chapter 4.2: mass models, current-based synapses
+# ---------------------------------------------------------------------------
+
+[thesis_fig4_3]
+description = "Single population: gap junctions create oscillations via a Hopf"
+variant = "gap-all"
+command = "bif"
+figure = "Fig 4.3 (p. 75); simulation beyond it: Fig 4.4 (p. 76, kappavE = 1.2)"
+[thesis_fig4_3.model]
+synapses = "current"
+tauE = 15.0
+tauI = 15.0
+DeltaE = 0.5
+DeltaI = 0.5
+etaE = 1.0
+etaI = 1.0
+kappavE = 1.0
+kappavI = 0.0
+kappavEI = 0.0
+kappaEE = 1.0
+kappaEI = 0.0
+kappaIE = 0.0
+kappaII = 0.0
+alphaEE = 0.5
+alphaEI = 0.5
+alphaIE = 0.5
+alphaII = 0.5
+[thesis_fig4_3.vary]
+param1 = "kappavE"
+range1 = [0.0, 2.0]
+param2 = "etaE"
+range2 = [-2.0, 4.0]
+[thesis_fig4_3.expect]
+thesis = "Hopf with increasing kappav, stable limit cycle beyond; beta-band oscillation at kappav = 1.2 (Fig 4.4)"
+python_hopf_kappavE = 0.9715
+python_omega = 0.1343          # per ms, ≈ 21.4 Hz (beta)
+python_at_kappavE_1_2 = "1 steady state, unstable (λ ≈ 0.0087 ± 0.137i)"
+
+[thesis_fig4_4]
+description = "Single population beyond the Hopf: beta oscillations of R, V and |Z|"
+variant = "gap-all"
+command = "sim"
+figure = "Fig 4.4 (p. 76)"
+same_as = "thesis_fig4_3"
+[thesis_fig4_4.model]
+kappavE = 1.2
+[thesis_fig4_4.expect]
+thesis = "periodic R, V, |Z| in the beta band"
+python_omega_at_onset = 0.134  # per ms; the frequency should stay ≈ 0.13–0.14 rad/ms
+
+[thesis_fig4_5a]
+description = "E–I mass model, no gap junctions: Hopfs in etaI"
+variant = "nogap"
+command = "bif"
+figure = "Fig 4.5a (p. 77)"
+[thesis_fig4_5a.model]
+synapses = "current"
+tauE = 1.0
+tauI = 1.0
+DeltaE = 0.5
+DeltaI = 0.5
+etaE = 5.0
+etaI = -3.0
+kappavE = 0.0
+kappavI = 0.0
+kappavEI = 0.0
+kappaEE = 15.0
+kappaEI = -15.0
+kappaIE = 25.0
+kappaII = -15.0
+alphaEE = 0.2
+alphaEI = 0.07
+alphaIE = 0.1
+alphaII = 0.06
+[thesis_fig4_5a.vary]
+param1 = "etaI"
+range1 = [-40.0, 10.0]
+param2 = "etaE"
+range2 = [0.0, 10.0]
+[thesis_fig4_5a.expect]
+thesis = "subcritical Hopfs at etaI ≈ -6 and ≈ 7"
+python_hopfs_etaI = [-4.886, 6.843]
+python_omega = [0.064, 0.071]
+note = "-6 is read off the thesis diagram; our -4.89 is the exact value for these parameters"
+
+[thesis_fig4_5b]
+description = "E–I mass model, I–I gaps only (this is params/default.toml)"
+variant = "gap-ii"
+command = "bif"
+figure = "Fig 4.5b (p. 77)"
+same_as = "thesis_fig4_5a"
+[thesis_fig4_5b.model]
+kappavI = 0.5
+[thesis_fig4_5b.vary]
+param1 = "etaI"
+range1 = [-40.0, 10.0]
+param2 = "kappavI"
+range2 = [0.0, 2.0]
+[thesis_fig4_5b.expect]
+thesis = "extra Hopf at etaI ≈ 3; stable oscillations at low etaI"
+python_hopfs_etaI = [-14.021, -4.899, 3.208, 6.866]
+python_omega = [3.991, 0.064, 3.991, 0.072]
+note = "the fast pair (ω ≈ 4) is the gap-junction mode: unstable between -14.0 and 3.2"
+
+[thesis_fig4_5c]
+description = "E–I mass model, E–E gaps only"
+variant = "gap-all"
+command = "bif"
+figure = "Fig 4.5c (p. 77)"
+same_as = "thesis_fig4_5a"
+[thesis_fig4_5c.model]
+kappavE = 0.5
+kappavI = 0.0
+kappavEI = 0.0
+[thesis_fig4_5c.vary]
+param1 = "etaI"
+range1 = [-40.0, 10.0]
+param2 = "kappavE"
+range2 = [0.0, 2.0]
+[thesis_fig4_5c.expect]
+thesis = "similar to (b), smaller oscillations in the I population"
+python_hopfs_etaI = [-4.943, -0.498, 6.5]
+python_omega = [0.064, 4.008, 0.072]
+
+[thesis_fig4_5d]
+description = "E–I mass model, E–E and I–I gaps"
+variant = "gap-all"
+command = "bif"
+figure = "Fig 4.5d (p. 77); bursting simulation Fig 4.6 (p. 78)"
+same_as = "thesis_fig4_5a"
+[thesis_fig4_5d.model]
+kappavE = 0.5
+kappavI = 0.5
+kappavEI = 0.0
+[thesis_fig4_5d.vary]
+param1 = "etaI"
+range1 = [-40.0, 10.0]
+param2 = "kappavI"
+range2 = [0.0, 2.0]
+[thesis_fig4_5d.expect]
+thesis = "stability of the low-etaI limit cycle lost; new unstable cycle from a Hopf at etaI ≈ 0"
+python_hopfs_etaI = [-14.118, -4.955, -0.504, 3.084, 6.527]
+python_omega = [3.991, 0.064, 4.008, 3.991, 0.073]
+
+[thesis_fig4_6]
+description = "E–I bursting: beta-band bursts with gamma intra-burst oscillations"
+variant = "gap-all"
+command = "sim"
+figure = "Fig 4.6 (p. 78)"
+same_as = "thesis_fig4_5d"
+[thesis_fig4_6.model]
+etaI = -3.0
+[thesis_fig4_6.expect]
+thesis = "bursts in the beta band with gamma oscillations inside each burst, in R, V and |Z| of both populations"
+note = "long transient: run t_end ≥ 2000 (default.toml reaches its attractor after ~1000)"
+
+# ---------------------------------------------------------------------------
+# Chapter 4.3: single-population field, current-based, wizard-hat kernel (1D)
+# kernel w(x) = (|x| - 1) e^{-|x|}: our "wizard_hat" with sigma = 1;
+# kappaEE > 0 gives inverted wizard hat (long-range excitation)
+# ---------------------------------------------------------------------------
+
+[thesis_fig4_10]
+description = "1-pop field, inverted wizard hat: Hopf / Turing–Hopf vs c and kappav"
+variant = "gap-all"
+command = "field"
+figure = "Fig 4.10 (p. 86): (I) c = 0.1, kappav = 0.85 bulk oscillation; (II) c = 0.11, kappav = 0.855 standing wave; (III) c = 1.0, kappav = 0.88 travelling wave"
+[thesis_fig4_10.model]
+synapses = "current"
+tauE = 15.0
+tauI = 15.0
+DeltaE = 0.5
+DeltaI = 0.5
+etaE = 1.0
+etaI = 1.0
+kappavE = 0.855
+kappavI = 0.0
+kappavEI = 0.0
+kappaEE = 10.0
+kappaEI = 0.0
+kappaIE = 0.0
+kappaII = 0.0
+alphaEE = 0.5
+alphaEI = 0.5
+alphaIE = 0.5
+alphaII = 0.5
+[thesis_fig4_10.field]
+kernel = "wizard_hat"
+sigmaEE = 1.0
+sigmaEI = 1.0
+sigmaIE = 1.0
+sigmaII = 1.0
+c = 0.11
+k_max = 5.0
+[thesis_fig4_10.vary]
+param1 = "kappavE"
+range1 = [0.5, 1.2]
+param2 = "c"
+range2 = [0.05, 1.0]
+[thesis_fig4_10.expect]
+thesis = "kappav ≲ 0.8 stable; low c: Hopf then Turing–Hopf; c ≳ 0.2: Turing–Hopf first"
+python_c_0_10 = "Hopf (k = 0) first at kappavE = 0.8458, ω = 0.1367"
+python_c_0_11 = "Turing–Hopf first at kappavE = 0.8498, k = 1.75, ω = 0.1340"
+python_c_1_0 = "Turing–Hopf first at kappavE = 0.8625, k ≈ 0.95, ω = 0.1376"
+simfield = "PRESET=thesis_fig4_10 with kappavE = 0.855 (standing wave), c = 1.0 / kappavE = 0.88 (travelling wave), c = 0.1 / kappavE = 0.85 (bulk)"
+
+[thesis_fig4_11]
+description = "1-pop field at c = 0.11: standing waves → bulk oscillations → mixed, as kappav grows"
+variant = "gap-all"
+command = "simfield"
+figure = "Fig 4.11 (p. 86)"
+same_as = "thesis_fig4_10"
+runs = [0.86, 1.0, 1.2]     # kappavE values: standing wave, bulk oscillation, mixed
+[thesis_fig4_11.expect]
+thesis = "synchrony |Z| increases with kappav; (I) standing wave, (II) bulk, (III) mixed"
+
+[thesis_fig4_12]
+description = "1-pop field, standard wizard hat: bumps / chimera-like states near Turing and Hopf"
+variant = "gap-all"
+command = "field"
+figure = "Fig 4.12 (p. 87)"
+[thesis_fig4_12.model]
+synapses = "current"
+tauE = 12.0
+tauI = 12.0
+DeltaE = 0.5
+DeltaI = 0.5
+etaE = 0.02
+etaI = 1.0
+kappavE = 0.3
+kappavI = 0.0
+kappavEI = 0.0
+kappaEE = -60.0
+kappaEI = 0.0
+kappaIE = 0.0
+kappaII = 0.0
+alphaEE = 0.5
+alphaEI = 0.5
+alphaIE = 0.5
+alphaII = 0.5
+[thesis_fig4_12.field]
+kernel = "wizard_hat"
+sigmaEE = 1.0
+sigmaEI = 1.0
+sigmaIE = 1.0
+sigmaII = 1.0
+c = 10.0
+k_max = 5.0
+[thesis_fig4_12.vary]
+param1 = "kappavE"
+range1 = [0.0, 1.5]
+param2 = "etaE"
+range2 = [-1.0, 1.0]
+[thesis_fig4_12.expect]
+thesis = "near etaE = 0, low kappav: Turing; increasing kappav: Hopf then Turing–Hopf. Simulation at (0.02, 0.3): bumps with oscillating cores"
+python_at_preset = "1 steady state, stable but close: Turing mode k = 1.0 with growth -0.0115, Hopf (k = 0) -0.032 ± 0.137i"
+
+# ---------------------------------------------------------------------------
+# Chapter 4.4: E–I field with voltage shunts (conductance), all gaps (1D)
+# kernel exp(-|x|/σ)/(2σ): our "exponential"
+# ---------------------------------------------------------------------------
+
+[thesis_fig4_18]
+description = "E–I shunting field, all gaps: Turing–Hopf → standing waves"
+variant = "gap-all"
+command = "field"
+figure = "Fig 4.18 (p. 94); Fig 4.17 (p. 93) is the same set with VsynEE = 15"
+unconfirmed = ["VsynEE (15 in Fig 4.17, 16 in Fig 4.18)",
+               "onset: the thesis gives 0.19 for both the Hopf (Fig 4.17) and the Turing–Hopf (Fig 4.18); we get the Turing–Hopf first, at 0.208 (VsynEE 16) / 0.234 (VsynEE 15), and no k = 0 Hopf first"]
+[thesis_fig4_18.model]
+synapses = "conductance"
+tauE = 12.0
+tauI = 15.0
+DeltaE = 0.5
+DeltaI = 0.5
+etaE = 1.0
+etaI = 1.0
+kappavE = 0.2
+kappavI = 0.2
+kappavEI = 0.2
+kappaEE = 4.8
+kappaEI = 5.5
+kappaIE = 5.5
+kappaII = 4.1
+alphaEE = 0.7
+alphaEI = 0.5
+alphaIE = 0.7
+alphaII = 0.8
+VsynEE = 16.0
+VsynEI = -10.0
+VsynIE = 10.0
+VsynII = -15.5
+[thesis_fig4_18.field]
+kernel = "exponential"
+sigmaEE = 0.5
+sigmaEI = 1.5
+sigmaIE = 0.5
+sigmaII = 1.5
+c = 0.1
+k_max = 5.0
+[thesis_fig4_18.vary]
+param1 = "kappavE"
+range1 = [0.0, 0.4]
+param2 = "kappavI"
+range2 = [0.0, 0.8]
+[thesis_fig4_18.tie]
+kappavI = 1.0       # the thesis raises all gap strengths together
+kappavEI = 1.0
+[thesis_fig4_18.expect]
+thesis = "Turing–Hopf at |k| = 1.36 when all kappav = 0.19; standing waves at 0.2 with |Z_E| ≈ 0.22–0.31, |Z_I| ≈ 0–0.3"
+python_turing_hopf_all_kappav = 0.2081
+python_k = 1.45
+python_omega = 0.1772
+
+[thesis_fig4_19]
+description = "Gap configurations beyond the Turing–Hopf of Fig 4.18 → travelling waves"
+variant = "gap-all"
+command = "simfield"
+figure = "Fig 4.19 (p. 96)"
+same_as = "thesis_fig4_18"
+note = "the thesis has separate E–E, I–I and E–I (= I–E) strengths, exactly our kappavE, kappavI, kappavEI"
+runs = [
+  {kappavE = 0.6, kappavI = 0.2, kappavEI = 0.2},   # (a) travelling waves, |Z_E| 0.23–0.35
+  {kappavE = 0.2, kappavI = 0.6, kappavEI = 0.2},   # (b) travelling waves
+  {kappavE = 0.2, kappavI = 0.2, kappavEI = 0.6},   # (c) travelling waves, |Z_I| 0.4–0.6
+  {kappavE = 0.6, kappavI = 0.2, kappavEI = 0.6},   # (d)
+  {kappavE = 0.6, kappavI = 0.6, kappavEI = 0.2},   # (e) waves from a central core
+  {kappavE = 0.2, kappavI = 0.6, kappavEI = 0.6},   # (f)
+  {kappavE = 0.6, kappavI = 0.6, kappavEI = 0.6},   # (g) highest synchrony
+]
+[thesis_fig4_19.expect]
+thesis = "periodic travelling waves in every configuration; synchrony ranges in the thesis text p. 94–95"
+
+# ---------------------------------------------------------------------------
+# Chapter 6: E–I shunting field with I–I gaps, with and without K⁺ (1D)
+# Table 6.1 (p. 138–140): kappaEI = kappaIE = 0.98 kappaEE, kappaII = 0.6 kappaEE,
+# VsynEI = -VsynIE = -(10/16) VsynEE, VsynII = -(11/16) VsynEE
+# ---------------------------------------------------------------------------
+
+[thesis_table6_1_noK]
+description = "Table 6.1 neural values without K⁺ (= params/shunting.toml)"
+variant = "gap-ii"
+command = "field"
+figure = "Table 6.1 (p. 138); not a thesis figure: Ch 6 always has K⁺ on"
+unconfirmed = ["etaE, etaI, kappavI: K-driven in Ch 6, so no table value; 0.5 / 0.5 / 0.4 chosen here"]
+[thesis_table6_1_noK.model]
+synapses = "conductance"
+tauE = 11.0
+tauI = 12.0
+DeltaE = 0.2
+DeltaI = 0.2
+etaE = 0.5
+etaI = 0.5
+kappavE = 0.0
+kappavI = 0.4
+kappavEI = 0.0
+kappaEE = 3.1
+kappaEI = 3.038
+kappaIE = 3.038
+kappaII = 1.86
+alphaEE = 0.7
+alphaEI = 0.5
+alphaIE = 0.7
+alphaII = 0.8
+VsynEE = 12.0
+VsynEI = -7.5
+VsynIE = 7.5
+VsynII = -8.25
+[thesis_table6_1_noK.field]
+kernel = "exponential"
+sigmaEE = 0.2
+sigmaEI = 1.5
+sigmaIE = 0.2
+sigmaII = 1.5
+c = 0.08
+k_max = 25.0
+[thesis_table6_1_noK.vary]
+param1 = "etaE"
+range1 = [0.0, 0.6]
+param2 = "kappavI"
+range2 = [0.0, 0.8]
+[thesis_table6_1_noK.expect]
+python_mass_hopf_etaE = 0.287
+python_mass_omega = 0.142
+python_field_turing_hopf_etaE = 0.3126
+python_field_k = 1.5
+python_field_omega = 0.1412
+
+[thesis_fig6_1]
+description = "With thesis K⁺: bulk Hopf (k = 0) as kappaEE increases"
+variant = "gap-ii-potassium-thesis"
+command = "field"
+figure = "Fig 6.1 (p. 141)"
+unconfirmed = [
+  "the caption says 'all other parameter values are given in Table C.1', but Table C.1 (p. 187) is the Ch 5 genetic-algorithm table; Table 6.1 is used here",
+  "the caption's 'v = 0.2' is garbled (probably a gap strength); not used",
+  "betaK, betaEtaE, betaEtaI, betaKappav are not in the thesis: Thesis_Code values (1, 25, 25, 4)",
+]
+[thesis_fig6_1.model]
+synapses = "conductance"
+tauE = 11.0
+tauI = 12.0
+DeltaE = 0.2
+DeltaI = 0.2
+etaE = 1.0          # ignored: state variable driven by K
+etaI = 1.0          # ignored
+kappavE = 0.0
+kappavI = 0.4       # ignored
+kappavEI = 0.0
+kappaEE = 2.3
+kappaEI = 2.254
+kappaIE = 2.254
+kappaII = 1.38
+alphaEE = 0.7
+alphaEI = 0.5
+alphaIE = 0.7
+alphaII = 0.8
+VsynEE = 12.0
+VsynEI = -7.5
+VsynIE = 7.5
+VsynII = -8.25
+[thesis_fig6_1.potassium]
+A1 = 1.0
+A2 = 2.0
+A3 = 0.0
+A4 = 0.3
+delta = 0.2
+betaK = 1.0
+B1 = 15.0
+B2 = 8.0
+B3 = 1.0
+betaEtaE = 25.0
+C1 = 15.0
+C2 = 8.0
+C3 = 1.0
+betaEtaI = 25.0
+D1 = 0.8
+D2 = -2.0
+D3 = 1.0
+betaKappav = 4.0
+[thesis_fig6_1.field]
+kernel = "exponential"
+sigmaEE = 0.2
+sigmaEI = 1.5
+sigmaIE = 0.2
+sigmaII = 1.5
+c = 0.08
+k_max = 5.0
+[thesis_fig6_1.vary]
+param1 = "kappaEE"
+range1 = [1.5, 3.5]
+param2 = "A1"
+range2 = [0.5, 3.0]
+[thesis_fig6_1.tie]
+kappaEI = 0.98
+kappaIE = 0.98
+kappaII = 0.6
+[thesis_fig6_1.expect]
+thesis = "Hopf at k = 0 near kappaEE = 2.3; bulk oscillations just beyond"
+python_hopf_kappaEE = 2.408
+python_omega = 0.0599       # per ms ≈ 9.5 Hz
+python_K = 0.0698
+python_beyond = "at kappaEE = 2.6–3.1 the leading mode moves to k = 0.2–0.55 (Turing–Hopf), growth > 0"
+
+[thesis_fig6_2]
+description = "With thesis K⁺: Turing–Hopf → standing waves"
+variant = "gap-ii-potassium-thesis"
+command = "field"
+figure = "Fig 6.2 (p. 142); simfield perturbation 0.01 cos(1.1 x)"
+same_as = "thesis_fig6_1"
+unconfirmed = ["same as thesis_fig6_1",
+               "thesis k ≈ 1.1 at kappaEE = 2.9; with Table 6.1 values we get the leading mode at k ≈ 0.45 there (already past onset)"]
+[thesis_fig6_2.model]
+kappaEE = 2.9
+kappaEI = 2.842
+kappaIE = 2.842
+kappaII = 1.74
+[thesis_fig6_2.expect]
+thesis = "Turing–Hopf with |k| ≈ 1.1; standing waves"
+python_at_preset = "1 steady state, K = 0.0795, leading mode k ≈ 0.45, λ ≈ 0.0038 ± 0.0716i"
+
+[thesis_fig6_3]
+description = "With thesis K⁺: extra homogeneous steady states as K⁺ release A1 grows (= params/potassium_thesis.toml)"
+variant = "gap-ii-potassium-thesis"
+command = "check"
+figure = "Fig 6.3 (p. 144); simulations Fig 6.4 (A1 = 2.0 high-K ~100 Hz, A1 = 0.1 beta ~25 Hz)"
+same_as = "thesis_fig6_1"
+unconfirmed = ["kappaEE = 3.1 (Table 6.1 1D value) assumed for this figure"]
+[thesis_fig6_3.model]
+kappaEE = 3.1
+kappaEI = 3.038
+kappaIE = 3.038
+kappaII = 1.86
+[thesis_fig6_3.vary]
+param1 = "A1"
+range1 = [0.1, 3.0]
+param2 = "delta"
+range2 = [0.05, 0.8]
+[thesis_fig6_3.expect]
+thesis = "1 steady state for A1 ≲ 1.6, 3 for A1 ≳ 1.6 (low, intermediate, high K)"
+python_states = "1 state for A1 ≤ 1.7; 3 at A1 = 2.0 with K ≈ 0.171, 1.064, 1.318 (D1 = 0.8)"
+note = "the fold sits a little above the thesis's 1.6; Thesis_Code uses D1 = 0.5 and other τ, which may explain it"
+
+[thesis_fig6_5]
+description = "With thesis K⁺: low clearance δ gives three states (high-K ~100 Hz waves), high δ one (beta waves)"
+variant = "gap-ii-potassium-thesis"
+command = "simfield"
+figure = "Fig 6.5 (p. 146)"
+same_as = "thesis_fig6_3"
+runs = [{delta = 0.09}, {delta = 0.8}]
+[thesis_fig6_5.expect]
+thesis = "delta = 0.09: 3 states, high-frequency (~100 Hz) high-synchrony waves after large random perturbation; delta = 0.8: 1 state, ~30 Hz travelling waves"
+
+[thesis_fig6_6]
+description = "With thesis K⁺: K⁺ diffusion barely matters"
+variant = "gap-ii-potassium-thesis"
+command = "simfield"
+figure = "Fig 6.6 (p. 148)"
+same_as = "thesis_fig6_3"
+runs = [{A4 = 0.01}, {A4 = 0.8}]
+[thesis_fig6_6.expect]
+thesis = "both: 1 steady state and similar beta-band travelling waves"
+
+[thesis_fig6_7]
+description = "With thesis K⁺: travelling front from intermediate-K to high-K state"
+variant = "gap-ii-potassium-thesis"
+command = "simfield"
+figure = "Fig 6.7 (p. 149)"
+same_as = "thesis_fig6_3"
+[thesis_fig6_7.potassium]
+A1 = 2.0
+[thesis_fig6_7.expect]
+thesis = "a Gaussian bump in the middle launches a front joining the intermediate and high K states, with oscillations behind it (high-K state has complex eigenvalues)"
+initial = "intermediate-K steady state plus a central Gaussian bump"
+
+# ---------------------------------------------------------------------------
+# Analytical K⁺ model (not in the thesis): same neural values as Table 6.1
+# ---------------------------------------------------------------------------
+
+[table6_1_k_analytical]
+description = "Table 6.1 values with the analytical K⁺ model (= params/potassium.toml)"
+variant = "gap-ii-potassium"
+command = "bif"
+figure = "none (our model); compare with thesis_fig6_*"
+same_as = "thesis_table6_1_noK"
+[table6_1_k_analytical.model]
+etaE = 0.0
+etaI = 0.0
+[table6_1_k_analytical.potassium]
+tauK = 1000.0
+deltaK = 1.0
+gammaK = 10.0
+gKE = 1.0
+gKI = 1.0
+sK = -1.0
+DK = 1.0
+[table6_1_k_analytical.vary]
+param1 = "gammaK"
+range1 = [0.0, 30.0]
+param2 = "sK"
+range2 = [-2.0, 1.0]
+[table6_1_k_analytical.expect]
+python_hopfs_gammaK = "≈ 1 (ω ≈ 0.08, beta) and ≈ 19 (ω ≈ 0.18, gamma); unstable in between"
+python_at_gammaK_10 = "K = 1.507, λ ≈ 0.0019 ± 0.1403i"
+python_sK_plus_1 = "a second steady state for gammaK ≳ 5"
+
+# ===========================================================================
+# Machine checks against the thesis numbers (`make reproduce`).
+# kind = "event": a bifurcation of `type` along [vary] param1 (tied params
+#   move with it; or along `param`) in `range` (default range1), expected
+#   `at` ± `tol`; optional k/k_tol, omega/omega_tol; `n` grid points.
+# kind = "state": steady state `which` (default 1) after `set` changes is
+#   stable / unstable with leading mode `type`.
+# kind = "n_states": after `set`, there are `n` steady states.
+# `level` = "mass" or "field" (default: field for field/simfield presets).
+# Tolerances reflect how precisely the thesis states or plots the number.
+# ===========================================================================
+
+[[thesis_fig4_3.check]]
+kind = "event"
+type = "hopf"
+at = 1.0
+tol = 0.1
+note = "Fig 4.3a: Hopf as κv increases, read from the diagram"
+
+[[thesis_fig4_4.check]]
+kind = "state"
+stable = false
+type = "hopf"
+omega = 0.134
+omega_tol = 0.02
+note = "κv = 1.2: beyond the Hopf, beta-band (≈ 21 Hz) oscillation"
+
+[[thesis_fig4_5a.check]]
+kind = "event"
+type = "hopf"
+at = -6.0
+tol = 1.0
+note = "text: 'Hopf at η0I ≃ −6'"
+
+[[thesis_fig4_5a.check]]
+kind = "event"
+type = "hopf"
+at = 7.0
+tol = 0.5
+note = "text: 'and η0I ≃ 7'"
+
+[[thesis_fig4_5b.check]]
+kind = "event"
+type = "hopf"
+at = 3.0
+tol = 0.5
+note = "text: 'another Hopf occurs at η0I ≃ 3'"
+
+[[thesis_fig4_5d.check]]
+kind = "event"
+type = "hopf"
+at = 0.0
+tol = 0.6
+note = "text: 'a new unstable limit cycle appears via a Hopf bifurcation when η0I ≃ 0'"
+
+[[thesis_fig4_10.check]]
+kind = "event"
+type = "turing_hopf"
+at = 0.85
+tol = 0.03
+set = ["field.c=0.11"]
+range = [0.7, 0.9]
+note = "c = 0.11: Turing–Hopf near κv ≈ 0.85 (standing wave at 0.855)"
+
+[[thesis_fig4_10.check]]
+kind = "state"
+stable = false
+type = "hopf"
+set = ["field.c=0.1", "kappavE=0.85"]
+note = "(I) c = 0.1, κv = 0.85: bulk oscillation, so the k = 0 Hopf comes first"
+
+[[thesis_fig4_10.check]]
+kind = "state"
+stable = false
+type = "turing_hopf"
+set = ["field.c=1.0", "kappavE=0.88"]
+note = "(III) c = 1.0, κv = 0.88: periodic travelling wave"
+
+[[thesis_fig4_10.check]]
+kind = "event"
+type = "turing_hopf"
+at = 0.85
+tol = 0.03
+set = ["field.c=0.3"]
+range = [0.7, 0.9]
+note = "c ≳ 0.2: Turing–Hopf before the Hopf"
+
+[[thesis_fig4_12.check]]
+kind = "state"
+stable = true
+type = "turing"
+note = "at (η0, κv) = (0.02, 0.3) the thesis is 'close to the Turing and Hopf curves': stable, leading mode Turing"
+
+[[thesis_fig4_12.check]]
+kind = "event"
+type = "turing"
+at = 0.0
+tol = 0.15
+set = ["kappavE=0.3"]
+param = "etaE"
+range = [-1.0, 1.0]
+note = "Turing onset in η0 near 0 at κv = 0.3 (read from Fig 4.12a); varies etaE"
+
+[[thesis_fig4_18.check]]
+kind = "event"
+type = "turing_hopf"
+at = 0.19
+tol = 0.02
+k = 1.36
+k_tol = 0.1
+note = "Turing–Hopf at |k| = 1.36 when all κv = 0.19 (VsynEE = 16)"
+
+[[thesis_fig4_18.check]]
+kind = "event"
+type = "hopf"
+at = 0.19
+tol = 0.02
+set = ["VsynEE=15.0"]
+note = "Fig 4.17: with VsynEE = 15, a k = 0 Hopf at κv = 0.19"
+
+[[thesis_fig6_1.check]]
+kind = "event"
+type = "hopf"
+at = 2.3
+tol = 0.15
+range = [1.8, 2.8]
+n = 60
+note = "k = 0 Hopf near κsEE = 2.3 (κsEI = κsIE = 0.98 κsEE, κsII = 0.6 κsEE)"
+
+[[thesis_fig6_2.check]]
+kind = "event"
+type = "turing_hopf"
+at = 2.9
+tol = 0.3
+k = 1.1
+k_tol = 0.2
+range = [2.2, 3.3]
+n = 60
+note = "Turing–Hopf with |k| ≈ 1.1 near κsEE = 2.9"
+
+[[thesis_fig6_3.check]]
+kind = "n_states"
+n = 1
+set = ["potassium.A1=1.0"]
+note = "low A1: one (low-K) state"
+
+[[thesis_fig6_3.check]]
+kind = "n_states"
+n = 3
+set = ["potassium.A1=2.0"]
+note = "high A1: three states (low, intermediate, high K)"
+
+[[thesis_fig6_3.check]]
+kind = "event"
+type = "fold"
+at = 1.6
+tol = 0.2
+level = "mass"
+n = 120
+note = "the two extra states appear at A1 ≈ 1.6"
+
+[[thesis_fig6_5.check]]
+kind = "n_states"
+n = 3
+set = ["potassium.delta=0.09"]
+note = "low clearance δ = 0.09: three states"
+
+[[thesis_fig6_5.check]]
+kind = "n_states"
+n = 1
+set = ["potassium.delta=0.8"]
+note = "high clearance δ = 0.8: one state"
+
+[[thesis_fig6_6.check]]
+kind = "n_states"
+n = 1
+set = ["potassium.A4=0.01"]
+note = "both diffusivities: one state (Fig 6.6 uses the default A1)"

@@ -21,9 +21,9 @@ a few minutes.
 
 ## 2. First runs
 
-There are six commands (`setup`, `test`, `analyse`, `sim`, `explore`,
-`pipeline`); each takes a mode (`MODE=…`, `FIELD=1` for `sim`, `STAGE=…` for
-`pipeline`) and the usual `PARAMS=`, `MODEL=`, `SET=`. `make help` lists
+There are seven commands (`setup`, `test`, `analyse`, `sim`, `explore`,
+`pipeline`, `reproduce`); each takes a mode (`MODE=…`, `FIELD=1` for `sim`, `STAGE=…` for
+`pipeline`) and the usual `PARAMS=` (or `PRESET=`, see [reproducing.md](reproducing.md)), `MODEL=`, `SET=`. `make help` lists
 everything.
 
 | Command | What it does | Time |

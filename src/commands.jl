@@ -60,6 +60,10 @@ const COMMANDS = Dict(
         "sample" => (run_sample, "sample parameter space, label regimes"),
         "sweep" => (run_sweep, "2-parameter diagrams over a third parameter"),
         "sensitivity" => (run_sensitivity, "how far each parameter moves each bifurcation"))),
+    "reproduce" => ("all", Dict(
+        "all" => (nothing, "check against the thesis and redraw the figure (all presets: checks only)"),
+        "check" => (nothing, "only check the numbers, no plots"),
+        "list" => (nothing, "list the presets"))),
     "pipeline" => ("all", Dict(
         "all" => (run_pipeline, "select → events → simpast for every selected set, with summary"),
         "select" => (run_select, "sample; save interesting sets as parameter files"),
@@ -69,10 +73,10 @@ const COMMANDS = Dict(
 
 "Print every command and mode."
 function print_usage(io = stdout)
-    println(io, "make <command> [MODE=… | STAGE=… | FIELD=1] [PARAMS=file.toml] [MODEL=name] [SET=\"key=value …\"]\n")
+    println(io, "make <command> [MODE=… | STAGE=… | FIELD=1] [PARAMS=file.toml | PRESET=name] [MODEL=name] [SET=\"key=value …\"]\n")
     println(io, "  setup                 install packages (first time only)")
     println(io, "  test                  run the test suite")
-    for cmd in ("analyse", "sim", "explore", "pipeline")
+    for cmd in ("analyse", "sim", "explore", "pipeline", "reproduce")
         def, modes = COMMANDS[cmd]
         println(io, "  ", cmd)
         for m in sort(collect(keys(modes)), by = m -> (m != def, m))
@@ -88,17 +92,25 @@ end
 Turn command-line arguments into a config. An argument ending in `.toml` is
 the parameter file (default `params/default.toml`); every other argument is
 an override `key=value` or `section.key=value` (see `load_config`).
+`preset=name` uses a preset from params/presets.toml instead of a file.
 """
 function config_from_args(args)
     params = joinpath(PROJECT_ROOT, "params", "default.toml")
     overrides = String[]
+    preset = nothing
     for a in args
         isempty(strip(a)) && continue
-        if endswith(a, ".toml")
+        if startswith(a, "preset=")
+            preset = String(a[8:end])
+        elseif endswith(a, ".toml")
             params = a
         else
             push!(overrides, a)
         end
+    end
+    if !isnothing(preset)
+        println("Preset: ", preset, isempty(overrides) ? "" : "  with  " * join(overrides, " "))
+        return load_preset(preset; overrides)
     end
     isfile(params) || error("Parameter file not found: $params")
     println("Parameters: ", relpath(abspath(params), PROJECT_ROOT), isempty(overrides) ? "" : "  with  " * join(overrides, " "))
@@ -124,6 +136,13 @@ function main(args)
     mode = (!isempty(rest) && haskey(modes, rest[1])) ? popfirst!(rest) : def
     if !isempty(rest) && !endswith(rest[1], ".toml") && !occursin('=', rest[1])
         error("Unknown mode '$(rest[1])' for $cmd. Modes: $(join(sort(collect(keys(modes))), ", "))")
+    end
+    if cmd == "reproduce"
+        mode == "list" && return list_presets()
+        if any(a -> startswith(a, "preset="), rest)
+            return run_reproduce(config_from_args(rest); plots = mode == "all")
+        end
+        return reproduce_all(filter(a -> occursin('=', a) && !endswith(a, ".toml"), rest))
     end
     f = modes[mode][1]
     f === list_models && return list_models()
