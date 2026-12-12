@@ -84,19 +84,23 @@ Initial condition from the [simulate] section. With `initial =
 - `"random"`: R and V of both populations moved by a·N(0,1)·(1 + |value|)
 - `"none"`: start exactly on the steady state
 
-with `a = amplitude`. `initial` can also be an explicit list of 12 numbers
-(16 with the potassium module).
+with `a = amplitude`. `initial` can also be an explicit list of
+`n_states(p)` numbers (12, 13 with the analytical K⁺ model, 16 with the
+thesis one).
 """
 function initial_state(p, sc)
     init = get(sc, "initial", "steady_state")
     if init isa AbstractVector
-        length(init) in (12, 16) || error("simulate.initial needs 12 numbers (16 with potassium), got $(length(init))")
+        n = n_states(p)
+        length(init) == n || error("simulate.initial needs $n numbers for model \"$(p.variant)\", got $(length(init))")
         return Float64.(init)
     end
     eqs = find_equilibria(p)
     if isempty(eqs)
         @warn "No steady state found; starting from R = 0.1, V = -1, U = 0.1"
-        return [0.1, -1.0, 0.1, -1.0, 0.1, 0.0, 0.1, 0.0, 0.1, 0.0, 0.1, 0.0]
+        u = zeros(n_states(p))
+        u[1:12] .= [0.1, -1.0, 0.1, -1.0, 0.1, 0.0, 0.1, 0.0, 0.1, 0.0, 0.1, 0.0]
+        return u
     end
     probes = [mass_probe(u, p) for u in eqs]
     describe_states(eqs, probes)

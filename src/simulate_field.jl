@@ -98,7 +98,7 @@ Right-hand side of the field model on ring grid `g`, for model parameters
 `p` and field settings `f` ([`field_params`](@ref)).
 """
 function field_rhs(p, f, g::RingGrid)
-    get(p, :potassium, false) && error("Field time simulation does not support the potassium module yet")
+    n_states(p) > 12 && error("Field time simulation does not support the potassium module yet")
     N = g.N
     conns = FieldConn[]
     off = 4N

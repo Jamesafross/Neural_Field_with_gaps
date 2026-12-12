@@ -6,18 +6,19 @@ using NextGenExplorer
 const ROOT = dirname(@__DIR__)
 
 @testset "NextGenExplorer" begin
-    for file in ("default.toml", "shunting.toml")
+    for file in ("default.toml", "shunting.toml", "potassium.toml", "potassium_thesis.toml")
         @testset "$file" begin
             cfg = load_config(joinpath(ROOT, "params", file))
             p = model_params(cfg)
             eqs = find_equilibria(p)
             @test !isempty(eqs)
+            n = 12 + (p.ecs === :k ? 1 : p.ecs === :thesis ? 4 : 0)
             for u in eqs
-                @test length(u) == 12
+                @test length(u) == n
                 @test u[1] > 0 && u[3] > 0                    # rates positive
                 @test norm(point_rhs(u, p), Inf) < 1e-5       # really a steady state
                 J = point_jacobian(u, p)
-                @test size(J) == (12, 12)
+                @test size(J) == (n, n)
                 @test all(isfinite, J)
             end
         end
@@ -60,6 +61,82 @@ const ROOT = dirname(@__DIR__)
         @test evs[1].k ≈ 1.5 atol = 0.2
         @test evs[1].ω ≈ 0.141 atol = 5e-3
     end
+
+    @testset "thesis K+ model (potassium_thesis.toml)" begin
+        path = joinpath(ROOT, "params", "potassium_thesis.toml")
+        p1 = model_params(load_config(path; overrides = ["potassium.A1=1.0"]))
+        @test p1.potassium
+        @test length(find_equilibria(p1)) == 1
+        p2 = model_params(load_config(path; overrides = ["potassium.A1=2.0"]))
+        eqs = sort(find_equilibria(p2), by = u -> u[13])
+        @test length(eqs) == 3
+        @test [u[13] for u in eqs] ≈ [0.1706, 1.0644, 1.3178] atol = 2e-3
+        for u in eqs
+            @test length(u) == 16
+            @test norm(point_rhs(u, p2), Inf) < 1e-5
+        end
+    end
+
+    @testset "named models" begin
+        for file in ("default.toml", "shunting.toml"), name in keys(MODELS)
+            cfg = load_config(joinpath(ROOT, "params", file); overrides = ["variant=$name"])
+            p = model_params(cfg)
+            @test p.variant == name
+            spec = MODELS[name]
+            spec.gaps === :none && @test p.kappavI == 0 && p.kappavE == 0 && p.kappavEI == 0
+            spec.gaps === :ii && @test p.kappavE == 0 && p.kappavEI == 0
+            # explore params that the variant lacks are replaced
+            @test Symbol(cfg["explore"]["param2"]) in free_params(p)
+            spec.ecs === :thesis && continue          # thesis defaults: tested below
+            eqs = find_equilibria(p)
+            @test !isempty(eqs)
+            for u in eqs
+                @test norm(point_rhs(u, p), Inf) < 1e-5
+            end
+        end
+    end
+
+    # Values below were computed independently in Python (brute-force fsolve).
+    @testset "E–I gap junctions (gap-all)" begin
+        path = joinpath(ROOT, "params", "shunting.toml")
+        for kv in (0.2, 0.5, 1.0)
+            p = model_params(load_config(path; overrides = ["variant=gap-all", "kappavE=0.1", "kappavEI=$kv"]))
+            eqs = find_equilibria(p)
+            @test length(eqs) == 1
+            @test norm(point_rhs(eqs[1], p), Inf) < 1e-8
+        end
+        p = model_params(load_config(path; overrides = ["variant=gap-all", "kappavE=0.1", "kappavEI=1.0"]))
+        u = find_equilibria(p)[1]
+        @test u[1] ≈ 0.0356 atol = 2e-4
+        @test u[3] ≈ 0.02809 atol = 2e-4
+    end
+
+    @testset "analytical K+ model (potassium.toml)" begin
+        path = joinpath(ROOT, "params", "potassium.toml")
+        lead(p) = (u = find_equilibria(p)[1]; λ = eigvals(point_jacobian(u, p));
+                   λ[argmax(real.(λ))])
+        p = model_params(load_config(path))
+        @test p.ecs === :k
+        eqs = find_equilibria(p)
+        @test length(eqs) == 1
+        u = eqs[1]
+        @test u[13] ≈ 1 + p.gammaK * (u[1] + u[3]) / p.deltaK    # K balance
+        @test u[13] ≈ 1.507 atol = 2e-3
+        @test real(lead(p)) > 0                                  # oscillating (gamma ~22 Hz)
+        @test abs(imag(lead(p))) ≈ 0.1403 atol = 2e-3
+        p0 = model_params(load_config(path; overrides = ["potassium.gammaK=0.0"]))
+        @test real(lead(p0)) < 0                                 # no K feedback: rest
+        p40 = model_params(load_config(path; overrides = ["potassium.gammaK=40.0"]))
+        @test real(lead(p40)) < 0                                # strong K: stable again
+        # field: K diffusion only damps the K row
+        cfg = load_config(path; overrides = ["field.c=inf"])
+        p, f = model_params(cfg), field_params(cfg)
+        u = field_steady_states(p, f)[1]
+        λf = sort(eigvals(field_matrix(u, p, f, 0.0)), by = real, rev = true)[1]
+        λp = sort(eigvals(point_jacobian(u, p)), by = real, rev = true)[1]
+        @test λf ≈ λp atol = 1e-6
+    end
+
     @testset "initial conditions" begin
         p = model_params(load_config(joinpath(ROOT, "params", "default.toml")))
         eqs = find_equilibria(p)

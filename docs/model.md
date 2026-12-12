@@ -27,7 +27,7 @@ For each population A ∈ {E, I}, with B summed over {E, I}:
 ## State vector
 
 The second-order synapse is written as U̇ = P, Ṗ = α²(R_B − U) − 2αP, so the
-state has 12 entries:
+state has 12 entries (then K for the analytical K⁺ model, or K, η_E, η_I, κv_I for the thesis one):
 
 ```
 u = [R_E, V_E, R_I, V_I, U_EE, P_EE, U_EI, P_EI, U_IE, P_IE, U_II, P_II]
@@ -41,6 +41,15 @@ quadratic in R_I, so for each R_E it is solved exactly, leaving one scalar
 equation in R_E. Scanning R_E on a log grid and bisecting every sign change
 finds all steady states with no starting guess. This replaces the XPP Monte
 Carlo search.
+
+With E–I gap junctions (`gap-all`, see [models.md](models.md)) the E voltage
+residual has a κv_EI Δ_I/R_I term, but R_I times it is a cubic in R_I, so it
+is still solved exactly (up to three root branches). Where a root branch
+ends inside a grid interval, the sign at its end is checked too, and every
+candidate is kept only if both residuals vanish. With extracellular K⁺, K is
+scanned on a grid and the K⁺ balance is bisected (see
+[potassium.md](potassium.md)). In Python this finder matched a brute-force
+multi-start solver on 100 random parameter sets, multistable ones included.
 
 ## Implementation notes
 

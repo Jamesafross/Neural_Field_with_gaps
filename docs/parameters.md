@@ -36,6 +36,22 @@ Default values: Byrne et al. (2022) Fig 6, with gap junctions moved to I–I.
 
 Any `[model]` name can be `param1` or `param2`.
 
+## Model variant and K⁺ (see [models.md](models.md))
+
+| Name | Section | Meaning |
+|---|---|---|
+| `variant` | [model] | named model: `nogap`, `gap-ii` (default), `gap-all`, `nogap-potassium`, `gap-ii-potassium`, `gap-all-potassium`, `gap-ii-potassium-thesis`; or `make … MODEL=<name>` |
+| `kappavEI` | [model] | E–I gap-junction strength (κv_IE), used by the `gap-all` variants |
+| `tauK` | [potassium] | K⁺ time constant (slow) |
+| `deltaK` | [potassium] | clearance back to rest (pumps, glia) |
+| `gammaK` | [potassium] | K⁺ release per unit firing rate |
+| `gKE`, `gKI` | [potassium] | η shift per unit ln K, E and I |
+| `sK` | [potassium] | gap sensitivity to K (signed) |
+| `DK` | [potassium] | K⁺ diffusion (field only) |
+
+The thesis K⁺ model (`gap-ii-potassium-thesis`) uses the sigmoid parameters
+in `params/potassium_thesis.toml`; see [potassium.md](potassium.md).
+
 ## [simulate] (used by `make sim`)
 
 | Name | Meaning |
@@ -43,7 +59,7 @@ Any `[model]` name can be `param1` or `param2`.
 | `t_end` | simulation length |
 | `t_plot` | length of the final window used for the plot and the summary |
 | `save_every` | output time step |
-| `initial` | `"steady_state"` or a list of 12 numbers (state order in [model.md](model.md)) |
+| `initial` | `"steady_state"` or a list of numbers, one per state (12; 13 with the analytical K⁺ model; 16 with the thesis one; order in [model.md](model.md)) |
 | `which_state` | which steady state to start from: a number (as listed by `make check` / `make sim`, 1 = lowest R_E), `"stable"`, `"unstable"`, `"lowest"` or `"highest"` |
 | `perturb` | `"relative"` (R_E × (1+a), R_I × (1−a)), `"eigenvector"` (along the leading eigenvector of the Jacobian: the mode that grows, or decays slowest), `"random"` or `"none"` |
 | `amplitude` | size a of the kick (the old key `perturbation` still works and means `perturb = "relative"`) |

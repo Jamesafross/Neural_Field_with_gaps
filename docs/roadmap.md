@@ -14,7 +14,7 @@ with shunts) and Ch 6 (coupling to extracellular K⁺).
    files and the manual "vary κsEE until max Re λ = 0" search of Ch 6.
 3. **Next, field simulations** with the same parameter file, reusing the PDE form
    from Neural_Field_with_gaps (without globals, in place).
-4. **Extracellular K⁺:** K, η_E, η_I and κv_II as slow variables. Mass level
+4. **Done (first version), extracellular K⁺ (`make potassium`, docs/potassium.md):** K, η_E, η_I and κv_II as slow variables. Mass level
    first (continuation in A1, δ; fast–slow analysis using the fast system's
    diagram in K), then the field (K diffusion adds −A₄k² to the K row of the
    characteristic matrix).

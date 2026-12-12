@@ -51,7 +51,7 @@ function sample_regimes(p, f, ranges; n = 500, method = "lhs", seed = 1)
     Threads.@threads for i in 1:n
         pi_, fi = p, f
         for (j, nm) in enumerate(names)
-            if Symbol(nm) in MODEL_KEYS
+            if is_model_param(nm)
                 pi_ = set(pi_, PropertyLens{Symbol(nm)}(), X[i, j])
             else
                 isnothing(fi) && error("'$nm' is a field parameter but sampling is at mass level")
@@ -83,6 +83,14 @@ function run_sample(cfg)
     level = get(sc, "level", "field")
     f = level == "field" ? field_params(cfg) : nothing
     ranges = Dict(String(k) => Tuple(Float64.(v)) for (k, v) in sc["ranges"])
+    free = free_params(p)
+    for nm in collect(keys(ranges))
+        if is_model_param(nm) && !(Symbol(nm) in free)
+            println("Skipping '$nm': not a parameter of model \"$(p.variant)\"")
+            delete!(ranges, nm)
+        end
+    end
+    isempty(ranges) && error("No [sample.ranges] parameter belongs to model \"$(p.variant)\"")
     n = Int(get(sc, "n", 500))
     println("Sampling $n parameter sets over $(join(sort(collect(keys(ranges))), ", ")) at $level level …")
     names, X, res = sample_regimes(p, f, ranges; n, method = get(sc, "method", "lhs"),

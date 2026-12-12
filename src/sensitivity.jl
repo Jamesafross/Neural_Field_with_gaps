@@ -19,8 +19,10 @@ sorted by |shift_per_percent| within each event.
 """
 function sensitivity(p, lens1, range1; parameters = nothing, rel_step = 0.01, n_grid = 300, level = MASS)
     s1 = lens_symbol(lens1)
-    names = isnothing(parameters) ? [k for k in MODEL_KEYS if k != s1 && !iszero(getproperty(p, k)) ||
-                                     k in (:kappavE, :kappavI)] : Symbol.(parameters)
+    allkeys = free_params(p)
+    gapkeys = GAP_LAYOUTS[p.gaps]
+    names = isnothing(parameters) ? [k for k in allkeys if (k != s1 && !iszero(getproperty(p, k))) ||
+                                     k in gapkeys || k == :sK] : Symbol.(parameters)
     filter!(k -> k != s1, names)
     events = locate_events(p, lens1, range1; level, n = n_grid)
     width = 5 * (range1[2] - range1[1]) / n_grid

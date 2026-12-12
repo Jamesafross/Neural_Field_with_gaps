@@ -13,6 +13,8 @@ neural mass model with gap junctions. Main entry points:
 - [`run_sensitivity`](@ref)(cfg): how much each parameter moves each bifurcation (`make sensitivity`)
 - [`run_sample`](@ref)(cfg): sample many parameters, label regimes (`make sample`)
 - [`run_sweep`](@ref)(cfg): 2-parameter diagrams over a third parameter (`make sweep`)
+- [`run_potassium`](@ref)(cfg): fast–slow picture with extracellular K⁺ (`make potassium`)
+- [`MODELS`](@ref): named model variants (gap layout × K⁺ model), chosen by `[model] variant`
 - [`load_config`](@ref)(path; overrides): read a parameter file
 - [`find_equilibria`](@ref), [`point_rhs!`](@ref), [`point_jacobian`](@ref): model building blocks
 
@@ -29,10 +31,12 @@ using Plots
 
 include("model.jl")
 include("config.jl")
+include("models.jl")
 include("explore_mass.jl")
 include("simulate.jl")
 include("simulate_field.jl")
 include("events.jl")
+include("potassium.jl")
 include("field.jl")
 include("sensitivity.jl")
 include("field_scan.jl")
@@ -50,6 +54,8 @@ export point_rhs!, point_rhs, point_jacobian, find_equilibria, steady_residuals,
        locate_events, Event, Probe, MASS, field_level,
        field_params, field_steady_states, field_matrix, dispersion, unstable_modes, regime,
        sensitivity, run_sensitivity, run_field, field_onset_map,
-       sample_regimes, run_sample, run_sweep
+       sample_regimes, run_sample, run_sweep,
+       potassium_equilibria, fast_params, fast_slow_diagram, run_potassium, is_model_param,
+       MODELS, model_name, model_spec, free_params, effective_drive
 
 end

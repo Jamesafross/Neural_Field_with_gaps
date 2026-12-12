@@ -18,6 +18,8 @@ make sweep      # 2-parameter diagrams over a third parameter
 make simfield   # field: time simulation on a ring, kicked along the critical mode
 make pipeline   # sample -> bifurcations -> simulate just past each one, with summary
                 #   (stages on their own: make select / make events / make simpast)
+make potassium PARAMS=params/potassium.toml   # extracellular K+: fast–slow picture
+make models     # list named models; use any with MODEL=..., e.g. make bif MODEL=gap-all
 make test       # fast tests of the model code
 make help       # list all commands
 make sim SET="etaI=-14.5"                 # one-off parameter change
@@ -37,6 +39,8 @@ name one of check, bif_mass, sim_mass, sim_field, select, events, simpast, pipel
 - [docs/simulation.md](docs/simulation.md): choosing parameter sets, steady states and perturbations for `make sim` / `make simfield`
 - [docs/pipeline.md](docs/pipeline.md): the whole chain in one command (`make pipeline`)
 - [docs/exploring-parameter-space.md](docs/exploring-parameter-space.md): sensitivity, sampling, sweeps
+- [docs/models.md](docs/models.md): named models (gap layouts × K⁺), E–I gaps, the analytical K⁺ model
+- [docs/potassium.md](docs/potassium.md): thesis Ch 6 K⁺ model, fast–slow picture
 - [docs/roadmap.md](docs/roadmap.md): what comes next (field, extracellular K⁺)
 
 Every function has a docstring: in Julia, `using NextGenExplorer` then `?name`.
@@ -46,7 +50,7 @@ Every function has a docstring: in Julia, `using NextGenExplorer` then `?name`.
 ```
 Project.toml   Julia package (NextGenExplorer) and its dependencies
 Makefile       the make commands above
-params/        parameter files (default.toml, shunting.toml)
+params/        parameter files (default.toml, shunting.toml, potassium.toml, potassium_thesis.toml)
 src/           the NextGenExplorer module: model, config, continuation, simulation,
                field spectrum, events, sensitivity, sampling, sweeps
 scripts/       command-line entry points used by the Makefile
