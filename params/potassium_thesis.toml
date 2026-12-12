@@ -1,0 +1,111 @@
+# E–I field with conductance synapses, I–I gap junctions AND the thesis Ch 6
+# sigmoidal extracellular K⁺ model (variant "gap-ii-potassium-thesis").
+# For the analytical K⁺ model see potassium.toml. Neural parameters: thesis Table 6.1 (1D); potassium
+# parameters: Table 6.1 / Thesis_Code ModelParams.
+# With potassium enabled, etaE, etaI and kappavI below are only initial
+# guesses: they become state variables driven by K.
+#
+# Python cross-check (point model): 1 steady state for A1 ≤ 1.7, 3 at A1 = 2
+# (K ≈ 0.171, 1.064, 1.318), consistent with the thesis (3 states for A1 ≳ 1.6).
+
+[model]
+variant = "gap-ii-potassium-thesis"   # thesis Ch 6 sigmoidal K⁺ model (see models.jl)
+synapses = "conductance"
+tauE = 11.0
+tauI = 12.0
+DeltaE = 0.2
+DeltaI = 0.2
+etaE = 1.0
+etaI = 1.0
+kappavE = 0.0
+kappavI = 0.4
+kappaEE = 3.1
+kappaEI = 3.038
+kappaIE = 3.038
+kappaII = 1.86
+alphaEE = 0.7
+alphaEI = 0.5
+alphaIE = 0.7
+alphaII = 0.8
+VsynEE = 12.0
+VsynEI = -7.5
+VsynIE = 7.5
+VsynII = -8.25
+
+[potassium]
+A1 = 2.0        # max of the K⁺ release sigmoid
+A2 = 2.0        # its steepness
+A3 = 0.0        # its half-max
+A4 = 0.3        # K⁺ diffusion (field only)
+delta = 0.2     # K⁺ clearance rate
+betaK = 1.0     # K⁺ time constant
+B1 = 15.0       # η_E = F(K; B1, B2, B3)
+B2 = 8.0
+B3 = 1.0
+betaEtaE = 25.0
+C1 = 15.0       # η_I = F(K; C1, C2, C3)
+C2 = 8.0
+C3 = 1.0
+betaEtaI = 25.0
+D1 = 0.8        # κv_I = F(K; D1, D2, D3), D2 < 0: K closes gap junctions
+D2 = -2.0
+D3 = 1.0
+betaKappav = 4.0
+t_end = 3000.0  # length of the simulated trajectory in `make potassium`
+
+[explore]
+param1 = "A1"
+range1 = [0.5, 3.0]
+param2 = "delta"
+range2 = [0.1, 0.4]
+n_seeds = 9
+periodic_orbits = true
+max_steps = 2000
+max_steps_codim2 = 2000
+max_steps_po = 300
+
+[simulate]
+t_end = 3000.0
+t_plot = 500.0
+save_every = 0.1
+initial = "steady_state"
+which_state = 1
+perturbation = 1e-3
+
+[field]
+kernel = "exponential"
+sigmaEE = 0.2
+sigmaEI = 1.5
+sigmaIE = 0.2
+sigmaII = 1.5
+c = 0.08
+k_max = 25.0
+n_k = 200
+domain_length = 0.0
+
+[field_scan]
+n1 = 100
+n2 = 20
+
+[sensitivity]
+level = "field"
+parameters = "all"
+rel_step = 0.01
+n_grid = 150
+
+[sample]
+n = 300
+method = "lhs"
+seed = 1
+level = "field"
+
+[sample.ranges]
+A1 = [0.5, 3.0]
+delta = [0.1, 0.4]
+D1 = [0.0, 1.0]
+kappaEE = [2.0, 4.5]
+
+[sweep]
+param3 = "D1"
+values = [0.2, 0.5, 0.8]
+periodic_orbits = false

@@ -12,6 +12,7 @@
 # etaE ≈ 0.287 with ω ≈ 0.142 rad/ms, i.e. ≈ 22.6 Hz (beta band) if time is in ms.
 
 [model]
+variant = "gap-ii"   # named model: nogap, gap-ii, gap-all, or any of these + "-potassium" (see docs/models.md)
 synapses = "conductance"
 tauE = 11.0
 tauI = 12.0

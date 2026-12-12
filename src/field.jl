@@ -147,16 +147,26 @@ end
 Linearisation of the field model about the homogeneous steady state `u` for
 perturbations with wavenumber k. Its eigenvalues are exactly the solutions λ
 of the characteristic equation at that k, delays included. Size: 4 (R, V of
-each population) + per connection (kernel states + U, P).
+each population) + 4 with extracellular K⁺ (K diffuses with coefficient A4)
++ per connection (kernel states + U, P).
 """
 function field_matrix(u, p, f, k)
     J = point_jacobian(u, p)            # R, V rows and their U dependence
     tfs = [kernel_transfer(f.kernels[j], f.sigmas[j], f.c, k) for j in 1:4]
     nz = [tf isa Number ? 0 : length(tf[2]) - 1 for tf in tfs]
-    N = 4 + sum(nz) + 8
+    nk = length(u) - 12                 # extra K⁺ states: 1 (analytical), 4 (thesis), else 0
+    N = 4 + nk + sum(nz) + 8
     M = zeros(N, N)
     M[1:4, 1:4] .= J[1:4, 1:4]
-    off = 4
+    if nk > 0
+        # K (and η_E, η_I, κv_I for the thesis model) sit at 5:4+nk; K diffuses: K̇ ∋ d ∇²K → -d k²
+        ks_ = 5:4+nk
+        M[1:4, ks_] .= J[1:4, 13:12+nk]
+        M[ks_, 1:4] .= J[13:12+nk, 1:4]
+        M[ks_, ks_] .= J[13:12+nk, 13:12+nk]
+        M[5, 5] -= k_diffusion(p) * k^2
+    end
+    off = 4 + nk
     for (j, (name, iU, iR)) in enumerate(CONNECTIONS)
         α = getproperty(p, Symbol("alpha", name))
         z = off+1:off+nz[j]

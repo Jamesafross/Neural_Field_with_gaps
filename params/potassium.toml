@@ -1,0 +1,105 @@
+# E–I field with conductance synapses (thesis Table 6.1 values), I–I gap
+# junctions and the ANALYTICAL extracellular K⁺ model (models.jl):
+#   τ_K dK/dt = -δ_K (K - 1) + γ_K (R_E + R_I)   [+ D_K ∇²K in the field]
+#   η_A = etaA + g_KA ln K          (Nernst shift of E_K)
+#   κv  = kappav exp(s_K (K - 1))   (s_K < 0: K closes gaps; > 0: opens them)
+# K is extracellular K⁺ relative to rest. Change the gap layout with
+# MODEL=nogap-potassium / gap-all-potassium; the thesis sigmoid model is in
+# potassium_thesis.toml.
+#
+# Python cross-check (point model, s_K = -1): one steady state for γ_K in
+# [0, 40]; it loses stability in a Hopf near γ_K ≈ 1 (ω ≈ 0.08/ms, beta) and
+# regains it near γ_K ≈ 19 (ω ≈ 0.18/ms, gamma). With s_K = +1 (K opens gaps)
+# a second steady state appears for γ_K ≳ 5.
+
+[model]
+variant = "gap-ii-potassium"
+synapses = "conductance"
+tauE = 11.0
+tauI = 12.0
+DeltaE = 0.2
+DeltaI = 0.2
+etaE = 0.0          # drives at rest (K = 1)
+etaI = 0.0
+kappavE = 0.0
+kappavI = 0.4       # gap strengths at rest (K = 1)
+kappavEI = 0.0      # E–I gaps (gap-all-potassium only)
+kappaEE = 3.1
+kappaEI = 3.038
+kappaIE = 3.038
+kappaII = 1.86
+alphaEE = 0.7
+alphaEI = 0.5
+alphaIE = 0.7
+alphaII = 0.8
+VsynEE = 12.0
+VsynEI = -7.5
+VsynIE = 7.5
+VsynII = -8.25
+
+[potassium]
+tauK = 1000.0       # K⁺ time constant (slow: ~1 s)
+deltaK = 1.0        # clearance back to rest
+gammaK = 10.0       # release per unit firing rate (R_E + R_I)
+gKE = 1.0           # η_E shift per unit ln K (Nernst)
+gKI = 1.0           # η_I shift per unit ln K
+sK = -1.0           # gap factor exp(sK (K - 1)); signed
+DK = 1.0            # K⁺ diffusion (field only)
+t_end = 20000.0     # length of the simulated trajectory in `make potassium`
+
+[explore]
+param1 = "gammaK"
+range1 = [0.0, 30.0]
+param2 = "sK"
+range2 = [-2.0, 1.0]
+n_seeds = 9
+periodic_orbits = true
+max_steps = 2000
+max_steps_codim2 = 2000
+max_steps_po = 300
+
+[simulate]
+t_end = 20000.0
+t_plot = 2000.0
+save_every = 0.1
+initial = "steady_state"
+which_state = 1
+perturbation = 1e-3
+
+[field]
+kernel = "exponential"
+sigmaEE = 0.2
+sigmaEI = 1.5
+sigmaIE = 0.2
+sigmaII = 1.5
+c = 0.08
+k_max = 25.0
+n_k = 200
+domain_length = 0.0
+
+[field_scan]
+n1 = 100
+n2 = 20
+
+[sensitivity]
+level = "field"
+parameters = "all"
+rel_step = 0.01
+n_grid = 150
+
+[sample]
+n = 300
+method = "lhs"
+seed = 1
+level = "field"
+
+[sample.ranges]
+gammaK = [0.0, 30.0]
+sK = [-2.0, 1.0]
+kappavI = [0.0, 1.0]
+gKE = [0.0, 2.0]
+
+[sweep]
+param3 = "sK"
+values = [-1.0, 0.0, 1.0]
+periodic_orbits = false
