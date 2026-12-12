@@ -695,7 +695,8 @@ tol = 0.15
 set = ["kappavE=0.3"]
 param = "etaE"
 range = [-1.0, 1.0]
-note = "Turing onset in η0 near 0 at κv = 0.3 (read from Fig 4.12a); varies etaE"
+known_thesis_issue = true
+note = "KNOWN THESIS ISSUE (James: 'the Turing is a bit wrong'): the model's onset η0 ≈ 0.23 is taken as correct. Delays play no part (same with c = inf); the thesis curve is reproduced with Δ = 0.25 (η0 ≈ −0.02), so the Fig 4.12 run most likely used a different Δ (or a factor-2 width/kernel normalisation) from the caption."
 
 [[thesis_fig4_18.check]]
 kind = "event"

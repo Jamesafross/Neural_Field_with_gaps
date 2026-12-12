@@ -223,7 +223,7 @@ _with_set(cfg, ex) = (c = deepcopy(cfg); apply_overrides!(c, String.(get(ex, "se
 """
     check_expectation(cfg, ex, level)
 
-Check one `[[expect]]` entry of a preset. Kinds:
+Check one `[[check]]` entry of a preset. Kinds:
 
 - `"event"`: a bifurcation of `type` (hopf, fold, real, turing,
   turing_hopf) along `explore.param1` (with its `tie`), or along `param`,
@@ -302,6 +302,7 @@ function run_reproduce(cfg; plots = true)
         say("    unconfirmed: " * u)
     end
     np = 0
+    nknown = 0
     exs = get(pr, "check", Any[])
     for ex in exs
         pass, what, found = try
@@ -309,15 +310,17 @@ function run_reproduce(cfg; plots = true)
         catch err
             (false, string(get(ex, "kind", "event"), " ", get(ex, "type", "")), "error: " * sprint(showerror, err))
         end
+        known = !pass && get(ex, "known_thesis_issue", false)
         np += pass
-        say(@sprintf("  %s  thesis: %s\n        model:  %s%s", pass ? "PASS" : "FAIL", what, found,
+        nknown += known
+        say(@sprintf("  %s  thesis: %s\n        model:  %s%s", pass ? "PASS" : known ? "KNOWN" : "FAIL", what, found,
                      haskey(ex, "note") ? "\n        note:   " * ex["note"] : ""))
     end
     isempty(exs) && say("  (no numeric checks: compare the plots with the figure)")
-    say("  $np / $(length(exs)) checks pass")
+    say("  $np / $(length(exs)) checks pass" * (nknown > 0 ? " ($nknown known thesis issue$(nknown > 1 ? "s" : ""): the model's value is taken as correct)" : ""))
     open(io -> foreach(l -> println(io, l), lines), joinpath(dir, "check.txt"), "w")
     plots && redraw_preset(cfg)
-    return (name, np, length(exs))
+    return (name, np + nknown, length(exs))
 end
 
 const _PRESET_COMMANDS = Dict("check" => ("analyse", "check"), "bif" => ("analyse", "bif"),
