@@ -3,7 +3,7 @@
 ## 1. Install
 
 You need Julia 1.10 or newer (`julia --version`). Then, from the
-`bifurcation-explorer` folder:
+repository root:
 
 ```
 make setup
@@ -30,6 +30,7 @@ a few minutes.
 | `make sensitivity` | Which parameters move each bifurcation most | ~1 min |
 | `make sample` | Samples many parameters and labels the regimes | minutes |
 | `make sweep` | Re-runs `make bif` for several values of a third parameter | minutes per value |
+| `make test` | Fast tests of the model code | ~1 min first time |
 
 Without make, the same commands are:
 

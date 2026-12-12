@@ -75,7 +75,7 @@ end
 """
     results_dir(cfg, kind)
 
-results/<parameter file name>[__<overrides>]/<kind>/ in the project folder.
+results/<parameter file name>[__<overrides>]/<kind>/ in the repository root.
 Also writes params_used.toml there, so every result folder records exactly
 the parameters that produced it (and can be passed back in as PARAMS).
 """
