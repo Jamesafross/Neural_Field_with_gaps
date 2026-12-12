@@ -21,7 +21,7 @@
 # voltage shunts (thesis Ch 4.4 / 6), chosen by `synapses` in the TOML file.
 #
 # Parameters are a NamedTuple of Float64 plus the Bool `conductance` (built
-# from params/*.toml by config.jl). A NamedTuple is concretely typed, so it is as fast as a struct,
+# from params/*.toml by model/parameters.jl). A NamedTuple is concretely typed, so it is as fast as a struct,
 # and BifurcationKit can swap in dual numbers when it differentiates with
 # respect to a parameter, which a struct with a fixed field type cannot.
 
@@ -32,7 +32,7 @@ const STATE_NAMES = (:RE, :VE, :RI, :VI, :UEE, :PEE, :UEI, :PEI, :UIE, :PIE, :UI
 
 In-place right-hand side of the point (neural mass) model: 12 states, 13
 with the analytical K⁺ model or 16 with the thesis K⁺ model (`p.ecs`, see
-models.jl and potassium.jl). Gap strengths κv_E, κv_I and κv_EI (= κv_IE)
+variants.jl and potassium.jl). Gap strengths κv_E, κv_I and κv_EI (= κv_IE)
 are those allowed by the model's gap layout (the others are 0).
 
 Arguments
@@ -56,7 +56,7 @@ function point_rhs!(du, u, p, t = 0)
     UIE, PIE, UII, PII = u[9], u[10], u[11], u[12]
     gEE, gEI = p.kappaEE * UEE, p.kappaEI * UEI
     gIE, gII = p.kappaIE * UIE, p.kappaII * UII
-    # drives and gap strengths, modified by extracellular K⁺ (models.jl)
+    # drives and gap strengths, modified by extracellular K⁺ (potassium.jl)
     etaE, etaI, kvE, kvI, kvEI = effective_drive(u, p)
     # E–I gap junctions (κv_EI = κv_IE): -κv R in the rate, κv (V_other - V) in the voltage
     gapE, gapI = kvEI * (VI - VE), kvEI * (VE - VI)
@@ -96,22 +96,10 @@ point_rhs(u, p) = point_rhs!(similar(u), u, p)
 """
     point_jacobian(u, p; h = 1e-7)
 
-12×12 Jacobian of the point model at state `u` by central finite
-differences. Used for stability checks and Hopf frequencies.
+Jacobian of the point model at state `u` (12, 13 or 16 states) by central
+finite differences ([`finite_difference_jacobian`](@ref)). Used for stability checks and Hopf frequencies.
 """
-function point_jacobian(u, p; h = 1e-7)
-    n = length(u)
-    J = zeros(n, n)
-    up, um = copy(u), copy(u)
-    fp, fm = similar(u), similar(u)
-    for j in 1:n
-        up[j] += h; um[j] -= h
-        point_rhs!(fp, up, p); point_rhs!(fm, um, p)
-        J[:, j] .= (fp .- fm) ./ 2h
-        up[j] = u[j]; um[j] = u[j]
-    end
-    return J
-end
+point_jacobian(u, p; h = 1e-7) = finite_difference_jacobian(point_rhs!, u, p; h)
 
 """
     steady_residuals(RE, RI, p)
@@ -143,8 +131,8 @@ end
 # roots as a 3-tuple (ascending), NaN where there is none.
 # With E–I gap junctions res_E has a κv_EI Δ_I/R_I term, but R_I res_E is a
 # polynomial of degree ≤ 3: recover that from four samples instead.
-function _RI_roots(RE, p)
-    iszero(p.kappavEI) || return _RI_roots_cubic(RE, p)
+function RI_roots(RE, p)
+    iszero(p.kappavEI) || return RI_roots_cubic(RE, p)
     h1, h2, h3 = (steady_residuals(RE, x, p)[3] for x in (1.0, 2.0, 3.0))
     a = (h3 - 2h2 + h1) / 2
     b = h2 - h1 - 3a
@@ -160,11 +148,11 @@ function _RI_roots(RE, p)
 end
 
 # inverse Vandermonde matrix for samples at x = 1, 2, 3, 4 (coefficients c0..c3)
-const _VINV4 = inv([Float64(x)^j for x in 1:4, j in 0:3])
+const INV_VANDERMONDE_1TO4 = inv([Float64(x)^j for x in 1:4, j in 0:3])
 
-function _RI_roots_cubic(RE, p)
+function RI_roots_cubic(RE, p)
     q = [x * steady_residuals(RE, x, p)[3] for x in (1.0, 2.0, 3.0, 4.0)]
-    c0, c1, c2, c3 = _VINV4 * q
+    c0, c1, c2, c3 = INV_VANDERMONDE_1TO4 * q
     scale = abs(c0) + abs(c1) + abs(c2) + abs(c3) + 1
     pos(x) = x > 1e-10 ? x : NaN
     if abs(c3) > 1e-12 * scale
@@ -217,73 +205,21 @@ function find_equilibria(p; Rmin = 1e-6, Rmax = 1e3, n = 4000, bisect_steps = 10
     end
     if iszero(p.kappaEI) && iszero(p.kappavEI)
         # E does not feel I: solve the E equation alone, then I for each R_E
-        for RE in _scalar_roots(r -> steady_residuals(r, 1.0, p)[3], grid; bisect_steps),
-            RI in _scalar_roots(x -> steady_residuals(RE, x, p)[4], grid; bisect_steps)
+        for RE in scalar_roots(r -> steady_residuals(r, 1.0, p)[3], grid; bisect_steps),
+            RI in scalar_roots(x -> steady_residuals(RE, x, p)[4], grid; bisect_steps)
             add!(RE, RI)
         end
         return states
     end
-    for br in 1:3
-        G = r -> (ri = _RI_roots(r, p)[br]; isnan(ri) ? NaN : steady_residuals(r, ri, p)[4])
-        for RE in _scalar_roots(G, grid; bisect_steps)
-            RI = _RI_roots(RE, p)[br]
+    for root_branch in 1:3
+        # I residual along this branch of R_I(R_E); NaN where the branch does not exist
+        residual_I = r -> (ri = RI_roots(r, p)[root_branch]; isnan(ri) ? NaN : steady_residuals(r, ri, p)[4])
+        for RE in scalar_roots(residual_I, grid; bisect_steps)
+            RI = RI_roots(RE, p)[root_branch]
             isnan(RI) || add!(RE, RI)
         end
     end
     return states
-end
-
-"""
-    _scalar_roots(f, grid; bisect_steps = 100)
-
-All roots of the scalar function `f` (which may return NaN where it is
-undefined) found as sign changes on `grid`, each refined by bisection.
-"""
-function _scalar_roots(f, grid; bisect_steps = 100)
-    G = [f(x) for x in grid]
-    roots = Float64[]
-    for i in 1:length(grid)-1
-        a, b, ga, gb = grid[i], grid[i+1], G[i], G[i+1]
-        isnan(ga) && isnan(gb) && continue
-        if isnan(ga) || isnan(gb)
-            # the branch ends (a fold) inside this interval: a root can sit
-            # between the finite end and the edge, so compare signs there
-            x0, g0, xn = isnan(ga) ? (b, gb, a) : (a, ga, b)
-            e = _nan_edge(f, x0, xn)
-            ge = f(e)
-            (isnan(ge) || ge == 0 || sign(ge) == sign(g0)) && continue
-            lo, hi, glo = x0 < e ? (x0, e, g0) : (e, x0, ge)
-            push!(roots, _bisect(f, lo, hi, glo, bisect_steps))
-            continue
-        end
-        sign(ga) == sign(gb) && continue
-        push!(roots, _bisect(f, a, b, ga, bisect_steps))
-    end
-    return roots
-end
-
-# Bisection for a sign change of f in [a, b], with f(a) = ga.
-function _bisect(f, a, b, ga, steps)
-    for _ in 1:steps
-        m = (a + b) / 2
-        gm = f(m)
-        isnan(gm) && break
-        if sign(gm) == sign(ga)
-            a, ga = m, gm
-        else
-            b = m
-        end
-    end
-    return (a + b) / 2
-end
-
-# Last point where f is finite, between x0 (finite) and xn (NaN).
-function _nan_edge(f, x0, xn; steps = 60)
-    for _ in 1:steps
-        m = (x0 + xn) / 2
-        isnan(f(m)) ? (xn = m) : (x0 = m)
-    end
-    return x0
 end
 
 """

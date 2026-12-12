@@ -1,3 +1,4 @@
 results/
 *.zip
 Manifest.toml
+docs/build/

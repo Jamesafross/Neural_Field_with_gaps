@@ -6,11 +6,12 @@ and 6), in Julia with BifurcationKit.
 
 ## Quick start
 
-Seven commands, each with a mode:
+Seven commands, each with a mode, plus `make docs`:
 
 ```
 make setup                     # first time: install packages
 make test                      # test suite
+make docs                      # build this documentation site (docs/build/)
 
 make analyse                   # steady states + stability (instant)
 make analyse MODE=bif          # mass model: automatic bifurcation diagram (continuation)
@@ -44,18 +45,26 @@ e.g. `scripts/run.jl analyse bif params/shunting.toml etaE=0.3`; `scripts/run.jl
 
 ## Documentation
 
-- [docs/getting-started.md](docs/getting-started.md): install, commands, workflow, interactive use
-- [docs/parameters.md](docs/parameters.md): every parameter and option
-- [docs/model.md](docs/model.md): equations, state vector, steady-state method
-- [docs/bifurcation-pipeline.md](docs/bifurcation-pipeline.md): what `make analyse MODE=bif` does and how to read its output
-- [docs/field.md](docs/field.md): field instabilities (`make analyse MODE=field`), kernels, mode types
-- [docs/simulation.md](docs/simulation.md): choosing parameter sets, steady states and perturbations for `make sim` / `make sim FIELD=1`
-- [docs/reproducing.md](docs/reproducing.md): thesis presets (`PRESET=…`) and `make reproduce`, with what matches and what does not
-- [docs/pipeline.md](docs/pipeline.md): the whole chain in one command (`make pipeline`)
-- [docs/exploring-parameter-space.md](docs/exploring-parameter-space.md): sensitivity, sampling, sweeps
-- [docs/models.md](docs/models.md): named models (gap layouts × K⁺), E–I gaps, the analytical K⁺ model
-- [docs/potassium.md](docs/potassium.md): thesis Ch 6 K⁺ model, fast–slow picture
-- [docs/roadmap.md](docs/roadmap.md): what comes next (field, extracellular K⁺)
+The documentation site, with every guide and the full API from the
+docstrings: **https://jamesafross.github.io/Neural_Field_with_gaps/dev/**
+(rebuilt on every push to master). Build it locally with `make docs`
+(output in docs/build/).
+
+The guides are also readable here, in docs/src/:
+
+- [getting-started.md](docs/src/getting-started.md): install, commands, workflow, interactive use
+- [parameters.md](docs/src/parameters.md): every parameter and option
+- [model.md](docs/src/model.md): equations, state vector, steady-state method
+- [bifurcation-pipeline.md](docs/src/bifurcation-pipeline.md): what `make analyse MODE=bif` does and how to read its output
+- [field.md](docs/src/field.md): field instabilities (`make analyse MODE=field`), kernels, mode types
+- [simulation.md](docs/src/simulation.md): choosing parameter sets, steady states and perturbations for `make sim` / `make sim FIELD=1`
+- [reproducing.md](docs/src/reproducing.md): thesis presets (`PRESET=…`) and `make reproduce`, with what matches and what does not
+- [pipeline.md](docs/src/pipeline.md): the whole chain in one command (`make pipeline`)
+- [exploring-parameter-space.md](docs/src/exploring-parameter-space.md): sensitivity, sampling, sweeps
+- [models.md](docs/src/models.md): named models (gap layouts × K⁺), E–I gaps, the analytical K⁺ model
+- [potassium.md](docs/src/potassium.md): thesis Ch 6 K⁺ model, fast–slow picture
+- [architecture.md](docs/src/architecture.md): code layout, and how the model-agnostic parts would split into their own package
+- [roadmap.md](docs/src/roadmap.md): what comes next
 
 Every function has a docstring: in Julia, `using NextGenExplorer` then `?name`.
 
@@ -65,11 +74,14 @@ Every function has a docstring: in Julia, `using NextGenExplorer` then `?name`.
 Project.toml   Julia package (NextGenExplorer) and its dependencies
 Makefile       the make commands above
 params/        parameter files (default.toml, shunting.toml, potassium.toml, potassium_thesis.toml)
-src/           the NextGenExplorer module: model, config, continuation, simulation,
-               field spectrum, events, sensitivity, sampling, sweeps
+src/           the NextGenExplorer module:
+  core/        model-agnostic numerics (kernels, root finding, event finder, ring grid)
+  model/       the E–I model (parameters, variants, equations, K⁺, field linearisation)
+  analysis/    continuation, simulations, sampling, sweeps, pipeline, thesis checks
+  cli/         parameter files, presets, the make commands
 scripts/       run.jl, the single command-line entry point used by the Makefile
 test/          test suite (make test)
-docs/          guides
+docs/          documentation site: guides in docs/src/, `make docs` builds it
 results/       created by the commands (not committed)
 legacy/        the original paper code: XPP/AUTO files, PDE and mass-model
                simulations, movies (see legacy/README.md)

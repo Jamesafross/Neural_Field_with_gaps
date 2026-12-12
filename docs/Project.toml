@@ -1,0 +1,9 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+NextGenExplorer = "5a15d92d-2d43-49b2-a4d1-1a6228277b7d"
+
+[sources]
+NextGenExplorer = {path = ".."}
+
+[compat]
+Documenter = "1"

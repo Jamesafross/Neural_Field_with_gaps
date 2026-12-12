@@ -1,4 +1,4 @@
-# explore_mass.jl
+# continuation.jl
 # Automatic bifurcation exploration of the E–I point model with
 # BifurcationKit.jl. Replaces the XPP/AUTO workflow.
 #

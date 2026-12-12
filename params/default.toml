@@ -9,7 +9,7 @@
 # Index convention: kappaAB / alphaAB = onto population A FROM population B.
 
 [model]
-variant = "gap-ii"   # named model: nogap, gap-ii, gap-all, or any of these + "-potassium" (see docs/models.md)
+variant = "gap-ii"   # named model: nogap, gap-ii, gap-all, or any of these + "-potassium" (see docs/src/models.md)
 synapses = "current"   # "current" (Byrne et al. 2022) or "conductance" (voltage shunts, thesis Ch 4.4/6)
 tauE = 1.0
 tauI = 1.0

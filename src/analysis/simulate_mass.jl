@@ -1,4 +1,4 @@
-# simulate.jl
+# simulate_mass.jl
 # Time simulation of the point model with the SAME parameter file as the
 # bifurcation runs. Use it to check a point of a diagram, e.g.
 #   make sim SET="etaI=-14.5"

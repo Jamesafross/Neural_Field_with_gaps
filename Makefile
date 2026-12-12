@@ -10,7 +10,7 @@ ARGS = $(if $(PRESET),preset=$(PRESET),$(PARAMS)) $(if $(MODEL),variant=$(MODEL)
 JULIA ?= julia --project=. -t auto
 RUN = $(JULIA) scripts/run.jl
 
-.PHONY: help setup test analyse sim explore pipeline reproduce clean
+.PHONY: help setup test analyse sim explore pipeline reproduce docs clean
 
 help:       ## list commands and modes
 	@$(RUN) help
@@ -35,6 +35,10 @@ pipeline:   ## all stages, or STAGE=select | events | simpast
 
 reproduce:  ## PRESET=name: check against the thesis + redraw; no PRESET: check all; MODE=check|list
 	$(RUN) reproduce $(MODE) $(ARGS)
+
+docs:       ## build the documentation site into docs/build/ (open docs/build/index.html)
+	julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+	julia --project=docs docs/make.jl
 
 clean:      ## delete all results
 	rm -rf results
