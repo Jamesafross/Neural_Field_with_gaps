@@ -1,12 +1,12 @@
 # pipeline.jl
 # The whole exploration, as three stages that each run on their own and
 # save what the next one reads, plus `make pipeline` to chain them:
-#   make select   sample parameter space ([sample]) and save the interesting
+#   make pipeline STAGE=select   sample parameter space ([sample]) and save the interesting
 #                 sets (nearest onset first) as complete parameter files
-#   make events   for one parameter file: steady states + every bifurcation
+#   make pipeline STAGE=events   for one parameter file: steady states + every bifurcation
 #                 along param1 near it (field level), saved as events.csv;
 #                 optionally the full mass continuation too
-#   make simpast  for one parameter file: read its events.csv, step just past
+#   make pipeline STAGE=simpast  for one parameter file: read its events.csv, step just past
 #                 each bifurcation, kick the state that lost stability along
 #                 the critical mode (eigenvector at k_c), simulate the field
 #   make pipeline select → events → simpast for every selected set + summary
@@ -92,7 +92,7 @@ end
 """
     run_select(cfg)
 
-Stage 1 (`make select`): sample parameter space and save each selected set
+Stage 1 (`make pipeline STAGE=select`): sample parameter space and save each selected set
 as a parameter file `<name>_setNN_<label>.toml`, plus `sets.csv`, in
 results/<name>/select/. Returns the file paths.
 """
@@ -124,10 +124,10 @@ _events_dir(cfg) = results_dir(cfg, "events")
 """
     run_events(cfg)
 
-Stage 2 (`make events`): list the homogeneous steady states and locate every
+Stage 2 (`make pipeline STAGE=events`): list the homogeneous steady states and locate every
 bifurcation along `explore.param1` within ± `pipeline.window` × range width
 of the current value (field level). Saves steady_states.txt and events.csv
-in results/<name>/events/ (and runs `make bif` too if
+in results/<name>/events/ (and runs `make analyse MODE=bif` too if
 `pipeline.continuation = true`). Returns the events.
 """
 function run_events(cfg)
@@ -157,7 +157,7 @@ function run_events(cfg)
         end
     end
     if Bool(get(pc, "continuation", false))
-        println("Continuation (make bif) …")
+        println("Continuation (make analyse MODE=bif) …")
         try
             run_bifurcation(cfg)
         catch err
@@ -171,7 +171,7 @@ end
 """
     read_events(path)
 
-Read an events.csv written by [`run_events`](@ref) or `make field`.
+Read an events.csv written by [`run_events`](@ref) or `make analyse MODE=field`.
 """
 function read_events(path)
     lines = readlines(path)
@@ -184,13 +184,13 @@ end
 """
     run_simpast(cfg; events = nothing)
 
-Stage 3 (`make simpast`). Reads events.csv from `pipeline.events_file` if
+Stage 3 (`make pipeline STAGE=simpast`). Reads events.csv from `pipeline.events_file` if
 set, else from results/<name with the same overrides>/events/, else from
 results/<name>/events/ (so `SET="simulate_field.t_end=…"` needs no new
-`make events`). If the parameter set itself is already unstable
+`make pipeline STAGE=events`). If the parameter set itself is already unstable
 with a mode in `pipeline.types` (and `pipeline.simulate_set = true`),
 simulate it first. Then, for each bifurcation in results/<name>/events/events.csv
-(run `make events` first) whose type is in `pipeline.types`, move param1
+(run `make pipeline STAGE=events` first) whose type is in `pipeline.types`, move param1
 `pipeline.offset` × range width onto the unstable side, take the steady state
 that has just lost stability, kick it along the critical mode and simulate
 the field ([simulate_field] settings). One folder per simulation and
@@ -214,7 +214,7 @@ function run_simpast(cfg; events = nothing)
         explicit = get(pc, "events_file", "")
         isempty(explicit) || pushfirst!(cands, isabspath(explicit) ? explicit : joinpath(PROJECT_ROOT, explicit))
         i = findfirst(isfile, cands)
-        isnothing(i) && error("No events.csv found (looked for $(join(unique(cands), ", "))): run `make events` with the same PARAMS first")
+        isnothing(i) && error("No events.csv found (looked for $(join(unique(cands), ", "))): run `make pipeline STAGE=events` with the same PARAMS first")
         evfile = cands[i]
         events = read_events(evfile)
         println("Read $(length(events)) bifurcation(s) from ", relpath(evfile, PROJECT_ROOT))

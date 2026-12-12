@@ -6,37 +6,46 @@ and 6), in Julia with BifurcationKit.
 
 ## Quick start
 
+Six commands, each with a mode:
+
 ```
-make setup      # first time: install packages
-make check      # steady states and their stability (seconds)
-make bif        # mass model: automatic bifurcation diagram (continuation)
-make sim        # mass model: time simulation, same params
-make field      # field: bulk Hopf / Turing / Turing–Hopf onsets + onset map
-make sensitivity  # which parameters move each bifurcation most
-make sample     # sample many parameters, label regimes (patterns, waves, ...)
-make sweep      # 2-parameter diagrams over a third parameter
-make simfield   # field: time simulation on a ring, kicked along the critical mode
-make pipeline   # sample -> bifurcations -> simulate just past each one, with summary
-                #   (stages on their own: make select / make events / make simpast)
-make potassium PARAMS=params/potassium.toml   # extracellular K+: fast–slow picture
-make models     # list named models; use any with MODEL=..., e.g. make bif MODEL=gap-all
-make test       # fast tests of the model code
-make help       # list all commands
-make sim SET="etaI=-14.5"                 # one-off parameter change
-make bif PARAMS=params/shunting.toml      # another parameter file
+make setup                     # first time: install packages
+make test                      # test suite
+
+make analyse                   # steady states + stability (instant)
+make analyse MODE=bif          # mass model: automatic bifurcation diagram (continuation)
+make analyse MODE=field        # field: bulk Hopf / Turing / Turing–Hopf onsets + onset map
+make analyse MODE=potassium    # extracellular K⁺: fast–slow picture (a -potassium model)
+make analyse MODE=models       # list the named models
+
+make sim                       # mass model time series
+make sim FIELD=1               # field on a ring, kicked along the critical mode
+
+make explore                   # sample parameter space, label regimes
+make explore MODE=sweep        # 2-parameter diagrams over a third parameter
+make explore MODE=sensitivity  # which parameters move each bifurcation most
+
+make pipeline                  # sample -> bifurcations -> simulate past each one
+make pipeline STAGE=select     # ... or one stage: select | events | simpast
+
+make help                      # all commands and modes
 ```
 
-No make? Use `julia --project=. scripts/<name>.jl [file.toml] [name=value ...]` with
-name one of check, bif_mass, sim_mass, sim_field, select, events, simpast, pipeline, field, sensitivity, sample, sweep.
+Options for every command: `PARAMS=params/shunting.toml` (parameter file),
+`MODEL=gap-all-potassium` (named model), `SET="etaI=-14.5 simulate.t_end=500"`
+(one-off changes).
+
+No make? `julia --project=. -t auto scripts/run.jl <command> [mode] [file.toml] [name=value ...]`,
+e.g. `scripts/run.jl analyse bif params/shunting.toml etaE=0.3`; `scripts/run.jl help` lists them.
 
 ## Documentation
 
 - [docs/getting-started.md](docs/getting-started.md): install, commands, workflow, interactive use
 - [docs/parameters.md](docs/parameters.md): every parameter and option
 - [docs/model.md](docs/model.md): equations, state vector, steady-state method
-- [docs/bifurcation-pipeline.md](docs/bifurcation-pipeline.md): what `make bif` does and how to read its output
-- [docs/field.md](docs/field.md): field instabilities (`make field`), kernels, mode types
-- [docs/simulation.md](docs/simulation.md): choosing parameter sets, steady states and perturbations for `make sim` / `make simfield`
+- [docs/bifurcation-pipeline.md](docs/bifurcation-pipeline.md): what `make analyse MODE=bif` does and how to read its output
+- [docs/field.md](docs/field.md): field instabilities (`make analyse MODE=field`), kernels, mode types
+- [docs/simulation.md](docs/simulation.md): choosing parameter sets, steady states and perturbations for `make sim` / `make sim FIELD=1`
 - [docs/pipeline.md](docs/pipeline.md): the whole chain in one command (`make pipeline`)
 - [docs/exploring-parameter-space.md](docs/exploring-parameter-space.md): sensitivity, sampling, sweeps
 - [docs/models.md](docs/models.md): named models (gap layouts × K⁺), E–I gaps, the analytical K⁺ model
@@ -53,7 +62,7 @@ Makefile       the make commands above
 params/        parameter files (default.toml, shunting.toml, potassium.toml, potassium_thesis.toml)
 src/           the NextGenExplorer module: model, config, continuation, simulation,
                field spectrum, events, sensitivity, sampling, sweeps
-scripts/       command-line entry points used by the Makefile
+scripts/       run.jl, the single command-line entry point used by the Makefile
 test/          test suite (make test)
 docs/          guides
 results/       created by the commands (not committed)

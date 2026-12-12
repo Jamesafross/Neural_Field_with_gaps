@@ -169,7 +169,7 @@ end
 """
     run_potassium(cfg)
 
-Fast–slow picture of the model with extracellular K⁺ (`make potassium`):
+Fast–slow picture of the model with extracellular K⁺ (`make analyse MODE=potassium`):
 prints the full steady states (with stability), and saves in
 results/<name>/potassium/:
 - `fast_slow.png`: fast-subsystem R_E against frozen K (black stable, grey

@@ -4,16 +4,16 @@
 Automatic bifurcation analysis and simulation of the E–I next-generation
 neural mass model with gap junctions. Main entry points:
 
-- [`run_bifurcation`](@ref)(cfg): automatic bifurcation diagram (`make bif`)
+- [`run_bifurcation`](@ref)(cfg): automatic bifurcation diagram (`make analyse MODE=bif`)
 - [`run_simulation`](@ref)(cfg): time simulation, same parameters (`make sim`)
-- [`run_field_simulation`](@ref)(cfg): field time simulation on a ring, perturbed along a chosen mode (`make simfield`)
-- [`run_select`](@ref), [`run_events`](@ref), [`run_simpast`](@ref): the pipeline stages (`make select`, `make events`, `make simpast`)
+- [`run_field_simulation`](@ref)(cfg): field time simulation on a ring, perturbed along a chosen mode (`make sim FIELD=1`)
+- [`run_select`](@ref), [`run_events`](@ref), [`run_simpast`](@ref): the pipeline stages (`make pipeline STAGE=select`, `make pipeline STAGE=events`, `make pipeline STAGE=simpast`)
 - [`run_pipeline`](@ref)(cfg): all stages chained (`make pipeline`)
-- [`run_field`](@ref)(cfg): field instabilities: bulk Hopf, Turing, Turing–Hopf (`make field`)
-- [`run_sensitivity`](@ref)(cfg): how much each parameter moves each bifurcation (`make sensitivity`)
-- [`run_sample`](@ref)(cfg): sample many parameters, label regimes (`make sample`)
-- [`run_sweep`](@ref)(cfg): 2-parameter diagrams over a third parameter (`make sweep`)
-- [`run_potassium`](@ref)(cfg): fast–slow picture with extracellular K⁺ (`make potassium`)
+- [`run_field`](@ref)(cfg): field instabilities: bulk Hopf, Turing, Turing–Hopf (`make analyse MODE=field`)
+- [`run_sensitivity`](@ref)(cfg): how much each parameter moves each bifurcation (`make explore MODE=sensitivity`)
+- [`run_sample`](@ref)(cfg): sample many parameters, label regimes (`make explore MODE=sample`)
+- [`run_sweep`](@ref)(cfg): 2-parameter diagrams over a third parameter (`make explore MODE=sweep`)
+- [`run_potassium`](@ref)(cfg): fast–slow picture with extracellular K⁺ (`make analyse MODE=potassium`)
 - [`MODELS`](@ref): named model variants (gap layout × K⁺ model), chosen by `[model] variant`
 - [`load_config`](@ref)(path; overrides): read a parameter file
 - [`find_equilibria`](@ref), [`point_rhs!`](@ref), [`point_jacobian`](@ref): model building blocks
@@ -43,8 +43,10 @@ include("field_scan.jl")
 include("sample.jl")
 include("sweep.jl")
 include("pipeline.jl")
+include("commands.jl")
 
-export point_rhs!, point_rhs, point_jacobian, find_equilibria, steady_residuals, synchrony,
+export run_check, list_models, config_from_args,
+       point_rhs!, point_rhs, point_jacobian, find_equilibria, steady_residuals, synchrony,
        load_config, model_params, param_lens,
        explore_point_model, summarize, plot_atlas, run_bifurcation,
        simulate_mass, run_simulation, initial_state, describe_states, pick_state, leading_mode,

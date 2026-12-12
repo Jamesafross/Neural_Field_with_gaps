@@ -1,4 +1,4 @@
-# Field instabilities (`make field`)
+# Field instabilities (`make analyse MODE=field`)
 
 ## What is computed
 

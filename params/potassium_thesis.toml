@@ -51,7 +51,7 @@ D1 = 0.8        # κv_I = F(K; D1, D2, D3), D2 < 0: K closes gap junctions
 D2 = -2.0
 D3 = 1.0
 betaKappav = 4.0
-t_end = 3000.0  # length of the simulated trajectory in `make potassium`
+t_end = 3000.0  # length of the simulated trajectory in `make analyse MODE=potassium`
 
 [explore]
 param1 = "A1"

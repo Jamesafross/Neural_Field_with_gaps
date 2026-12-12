@@ -1,5 +1,5 @@
 # field_scan.jl
-# Field-level bifurcation diagram (`make field`): every instability of the
+# Field-level bifurcation diagram (`make analyse MODE=field`): every instability of the
 # homogeneous state (bulk Hopf, Turing, Turing–Hopf, fold) along param1,
 # and the onset curves of each type in the (param1, param2) plane.
 
