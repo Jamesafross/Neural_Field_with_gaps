@@ -51,6 +51,14 @@ Note that a slowly growing oscillation can need a long `t_end`: with the
 default parameters the steady state is a weakly unstable focus and the large
 oscillation only appears after ~1000 time units.
 
+## [field], [field_scan], [sensitivity], [sample], [sweep]
+
+See the comments in `params/default.toml`, and [field.md](field.md) and
+[exploring-parameter-space.md](exploring-parameter-space.md) for what each
+does. Field parameters: `kernel` (or `kernelEE` … per connection),
+`sigmaEE` … `sigmaII`, `c` (`inf` = no delays), `k_max`, `n_k`,
+`domain_length`.
+
 ## Command-line overrides
 
 `name=value` or `section.name=value`, several separated by spaces. Numbers,

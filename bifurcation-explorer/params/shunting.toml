@@ -52,3 +52,45 @@ save_every = 0.1
 initial = "steady_state"
 which_state = 1
 perturbation = 1e-3
+
+[field]             # thesis Table 6.1 (1D): exponential kernels, long-range inhibition
+kernel = "exponential"
+sigmaEE = 0.2
+sigmaEI = 1.5
+sigmaIE = 0.2
+sigmaII = 1.5
+c = 0.08
+k_max = 25.0
+n_k = 200
+domain_length = 0.0
+# Python cross-check: along etaE (etaI = 0.5, kappavI = 0.4) the homogeneous
+# state first loses stability in a TURING–HOPF instability at etaE ≈ 0.313,
+# k_c ≈ 1.5, ω_c ≈ 0.141 (waves), consistent with thesis Fig 6.2 (|k| ≈ 1.1).
+
+[field_scan]
+n1 = 150
+n2 = 30
+
+[sensitivity]
+level = "field"
+parameters = "all"
+rel_step = 0.01
+n_grid = 200
+
+[sample]
+n = 500
+method = "lhs"
+seed = 1
+level = "field"
+
+[sample.ranges]
+etaE = [-1.0, 3.0]
+etaI = [-1.0, 3.0]
+kappavI = [0.0, 0.8]
+kappaEE = [1.5, 4.5]
+c = [0.05, 0.5]
+
+[sweep]
+param3 = "kappaEE"
+values = [2.5, 3.1, 3.5, 4.0]
+periodic_orbits = false

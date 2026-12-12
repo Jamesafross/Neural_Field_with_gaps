@@ -26,6 +26,10 @@ a few minutes.
 | `make check` | Lists every steady state and whether it is stable | seconds |
 | `make sim` | Simulates the model and plots the time series | ~1 min first time |
 | `make bif` | Computes the full automatic bifurcation diagram | minutes |
+| `make field` | Field instabilities (bulk Hopf, Turing, Turing–Hopf) and onset map | ~1 min |
+| `make sensitivity` | Which parameters move each bifurcation most | ~1 min |
+| `make sample` | Samples many parameters and labels the regimes | minutes |
+| `make sweep` | Re-runs `make bif` for several values of a third parameter | minutes per value |
 
 Without make, the same commands are:
 

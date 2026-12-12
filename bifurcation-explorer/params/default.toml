@@ -44,3 +44,41 @@ save_every = 0.05
 initial = "steady_state"   # "steady_state" (+ perturbation) or a list of 12 numbers
 which_state = 1            # if several steady states exist, start near this one
 perturbation = 1e-3        # relative kick to R_E and R_I
+
+[field]             # spatial model (make field / sample / sensitivity with level = "field")
+kernel = "exponential"     # "exponential" or "wizard_hat"; per connection: kernelEI = "..."
+sigmaEE = 1.0              # spatial scales (onto A from B)
+sigmaEI = 2.0
+sigmaIE = 1.0
+sigmaII = 2.0
+c = 1.0                    # axonal conduction speed; c = inf for no delays
+k_max = 5.0                # largest wavenumber tested
+n_k = 200                  # number of wavenumbers in [0, k_max]
+domain_length = 0.0        # > 0: only the modes 2πn/L of a ring of length L
+
+[field_scan]        # make field
+n1 = 150            # grid along param1 (events are then refined by bisection)
+n2 = 30             # values of param2 for the onset map
+
+[sensitivity]       # make sensitivity
+level = "mass"      # "mass" or "field"
+parameters = "all"  # or a list, e.g. ["etaE", "kappaEE", "kappavI"]
+rel_step = 0.01
+n_grid = 300
+
+[sample]            # make sample
+n = 500
+method = "lhs"      # "lhs" (Latin hypercube) or "random"
+seed = 1
+level = "field"     # "field" (labels include turing, turing_hopf, short_wave) or "mass"
+
+[sample.ranges]     # any [model] parameter, or c / sigmaXY from [field]
+etaE = [0.0, 10.0]
+etaI = [-30.0, 10.0]
+kappavI = [0.0, 1.5]
+c = [0.1, 10.0]
+
+[sweep]             # make sweep (mass-model continuation for each value)
+param3 = "etaE"
+values = [3.0, 4.0, 5.0, 6.0, 7.0]   # or: range = [3.0, 7.0] and n = 5
+periodic_orbits = false
