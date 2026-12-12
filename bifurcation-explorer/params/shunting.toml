@@ -1,0 +1,54 @@
+# E–I model with CONDUCTANCE-based synapses (voltage shunts) and I–I gap
+# junctions, as in the thesis (Ross 2025) Ch 4.4 and Ch 6.
+# Synaptic values from thesis Table 6.1 (1D column). PLEASE CHECK: some table
+# entries are ratios that were garbled in text extraction and were read as
+#   kappaEI = kappaIE = (4.9/5.0) kappaEE,  kappaII = (3.0/5.0) kappaEE,
+#   VsynEI = -(10/16) VsynEE, VsynIE = -VsynEI, VsynII = -(11/16) VsynEE.
+# In Ch 6, etaE, etaI and kappavI are driven by extracellular K+; here they
+# are fixed placeholders until the K+ module is added.
+#
+# Python cross-check of the point model with these values (etaI = 0.5,
+# kappavI = 0.4): a single steady state that loses stability in a Hopf at
+# etaE ≈ 0.287 with ω ≈ 0.142 rad/ms, i.e. ≈ 22.6 Hz (beta band) if time is in ms.
+
+[model]
+synapses = "conductance"
+tauE = 11.0
+tauI = 12.0
+DeltaE = 0.2
+DeltaI = 0.2
+etaE = 0.5
+etaI = 0.5
+kappavE = 0.0
+kappavI = 0.4        # K+-dependent in Ch 6 (max D1 = 0.8)
+kappaEE = 3.1
+kappaEI = 3.038
+kappaIE = 3.038
+kappaII = 1.86
+alphaEE = 0.7
+alphaEI = 0.5
+alphaIE = 0.7
+alphaII = 0.8
+VsynEE = 12.0
+VsynEI = -7.5
+VsynIE = 7.5
+VsynII = -8.25
+
+[explore]
+param1 = "etaE"
+range1 = [-2.0, 6.0]
+param2 = "kappavI"
+range2 = [0.0, 0.8]
+n_seeds = 9
+periodic_orbits = true
+max_steps = 2000
+max_steps_codim2 = 2000
+max_steps_po = 300
+
+[simulate]
+t_end = 5000.0
+t_plot = 500.0
+save_every = 0.1
+initial = "steady_state"
+which_state = 1
+perturbation = 1e-3

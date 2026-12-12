@@ -42,3 +42,7 @@ Plots,
 NPZ,
 SparseArrays,
 DifferentialEquations.
+
+bifurcation-explorer FOLDER:
+Automated bifurcation exploration of the next-generation neural mass/field model (Julia, BifurcationKit).
+See bifurcation-explorer/README.md. Quick start: `cd bifurcation-explorer && make setup && make check && make bif`.
