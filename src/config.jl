@@ -98,7 +98,7 @@ function _check_free(p, cfg)
         (isnothing(nm) || Symbol(nm) in free) && continue
         used = [get(get(cfg, s, Dict{String,Any}()), k, "") for (s, k) in
                 (("explore", "param1"), ("explore", "param2"), ("sweep", "param3"))]
-        alt = first(x for x in ("etaE", "etaI", "kappaEE", "kappaIE", "tauE") if !(x in used))
+        alt = first(x for x in ("etaE", "etaI", "kappaEE", "kappaIE", "tauE") if !(x in used) && Symbol(x) in free)
         println("Note: [$sec] $key = \"$nm\" is not a parameter of model \"$(p.variant)\"; using \"$alt\" ",
                 "(set it with SET=\"$sec.$key=...\"). Parameters: $(join(free, ", "))")
         cfg[sec][key] = alt

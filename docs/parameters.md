@@ -36,6 +36,22 @@ Default values: Byrne et al. (2022) Fig 6, with gap junctions moved to I–I.
 
 Any `[model]` name can be `param1` or `param2`.
 
+## Model variant and K⁺ (see [models.md](models.md))
+
+| Name | Section | Meaning |
+|---|---|---|
+| `variant` | [model] | named model: `nogap`, `gap-ii` (default), `gap-all`, `nogap-potassium`, `gap-ii-potassium`, `gap-all-potassium`, `gap-ii-potassium-thesis`; or `make … MODEL=<name>` |
+| `kappavEI` | [model] | E–I gap-junction strength (κv_IE), used by the `gap-all` variants |
+| `tauK` | [potassium] | K⁺ time constant (slow) |
+| `deltaK` | [potassium] | clearance back to rest (pumps, glia) |
+| `gammaK` | [potassium] | K⁺ release per unit firing rate |
+| `gKE`, `gKI` | [potassium] | η shift per unit ln K, E and I |
+| `sK` | [potassium] | gap sensitivity to K (signed) |
+| `DK` | [potassium] | K⁺ diffusion (field only) |
+
+The thesis K⁺ model (`gap-ii-potassium-thesis`) uses the sigmoid parameters
+in `params/potassium_thesis.toml`; see [potassium.md](potassium.md).
+
 ## [simulate] (used by `make sim`)
 
 | Name | Meaning |
@@ -43,13 +59,47 @@ Any `[model]` name can be `param1` or `param2`.
 | `t_end` | simulation length |
 | `t_plot` | length of the final window used for the plot and the summary |
 | `save_every` | output time step |
-| `initial` | `"steady_state"` or a list of 12 numbers (state order in [model.md](model.md)) |
-| `which_state` | if several steady states exist, which one to start near (1 = lowest R_E) |
-| `perturbation` | relative kick to R_E (+) and R_I (−) away from the steady state |
+| `initial` | `"steady_state"` or a list of numbers, one per state (12; 13 with the analytical K⁺ model; 16 with the thesis one; order in [model.md](model.md)) |
+| `which_state` | which steady state to start from: a number (as listed by `make check` / `make sim`, 1 = lowest R_E), `"stable"`, `"unstable"`, `"lowest"` or `"highest"` |
+| `perturb` | `"relative"` (R_E × (1+a), R_I × (1−a)), `"eigenvector"` (along the leading eigenvector of the Jacobian: the mode that grows, or decays slowest), `"random"` or `"none"` |
+| `amplitude` | size a of the kick (the old key `perturbation` still works and means `perturb = "relative"`) |
+| `seed` | random seed for `perturb = "random"` |
 
 Note that a slowly growing oscillation can need a long `t_end`: with the
 default parameters the steady state is a weakly unstable focus and the large
 oscillation only appears after ~1000 time units.
+
+## [simulate_field] (used by `make simfield` and `make pipeline`)
+
+See [simulation.md](simulation.md) for how the field simulation works.
+
+| Name | Meaning |
+|---|---|
+| `t_end`, `save_every` | simulation length and output step |
+| `n_x` | grid points on the ring (even), or `"auto"` (spacing ≤ smallest σ / 2) |
+| `domain_length` | ring length L; 0 = choose L so the target k fits exactly `n_wavelengths` times |
+| `n_wavelengths` | see above (default 6; for k = 0 the ring is n_wavelengths × 2π × the largest σ) |
+| `which_state` | homogeneous steady state to start from, as in [simulate] |
+| `k` | target wavenumber: `"critical"` (fastest-growing ring mode at this state) or a number (nearest ring mode is used) |
+| `perturb` | `"eigenvector"` (exactly the linear mode at k, from the dispersion relation), `"cos"` (R × (1 + a cos kx)), `"random"` (R × (1 + a ξ(x))) or `"none"` |
+| `amplitude`, `seed` | size of the kick; random seed |
+
+## [pipeline] (used by `make pipeline`)
+
+See [pipeline.md](pipeline.md).
+
+| Name | Meaning |
+|---|---|
+| `source` | `"sample"`: pick parameter sets from a [sample] run; `"current"`: use the file as it is |
+| `labels`, `per_label` | regimes to keep from the sample, and how many sets per regime (nearest onset first) |
+| `window` | bifurcations are searched along `explore.param1` within ± window × width of `explore.range1` |
+| `n_events` | grid used to locate them (then refined by bisection) |
+| `types` | bifurcation types to simulate past (`hopf`, `turing`, `turing_hopf`, `real`, `short_wave`) |
+| `offset` | how far past each bifurcation, × width of `explore.range1` |
+| `max_sims` | cap on the number of simulations |
+| `events_file` | for `make simpast`: an events.csv to use instead of this file's own |
+| `simulate_set` | also simulate the parameter set itself when it is already unstable with a wanted mode |
+| `continuation` | also run the full mass-model continuation (`make bif`) for each set |
 
 ## [field], [field_scan], [sensitivity], [sample], [sweep]
 

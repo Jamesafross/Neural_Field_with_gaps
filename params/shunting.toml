@@ -51,8 +51,35 @@ t_end = 5000.0
 t_plot = 500.0
 save_every = 0.1
 initial = "steady_state"
-which_state = 1
-perturbation = 1e-3
+which_state = 1            # number (1 = lowest R_E; make check lists them), "stable", "unstable", "lowest", "highest"
+perturb = "relative"       # "relative", "eigenvector" (leading mode), "random" or "none"
+amplitude = 1e-3
+
+
+[simulate_field]    # field time simulation on a ring (make simfield; also used by make pipeline)
+t_end = 2000.0
+save_every = 1.0
+n_x = "auto"               # grid points (even), or "auto": spacing ≤ smallest σ / 4
+domain_length = 0.0        # ring length; 0 = fit n_wavelengths of the target k exactly
+n_wavelengths = 6          # (k = 0: ring of n_wavelengths × 2π × largest σ)
+which_state = 1            # as in [simulate]
+k = "critical"             # target wavenumber: "critical" (fastest growing) or a number
+perturb = "eigenvector"    # "eigenvector" (exact linear mode at k), "cos", "random" or "none"
+amplitude = 1e-3
+seed = 1
+
+[pipeline]          # make pipeline: sample -> bifurcations -> simulations
+source = "sample"          # "sample" (pick sets from [sample]) or "current" (this file only)
+labels = ["turing", "turing_hopf", "hopf"]   # regimes to keep from the sample
+per_label = 2              # sets kept per label (nearest onset first)
+window = 0.25              # search param1 within ± window × width of explore.range1
+n_events = 150             # grid for locating bifurcations (then bisection)
+types = ["hopf", "turing", "turing_hopf"]    # bifurcations to simulate past
+offset = 0.03              # how far past each bifurcation, × width of explore.range1
+max_sims = 20
+events_file = ""          # simpast: events.csv to use (default: this file's results)
+simulate_set = true        # also simulate the set itself if it is already unstable
+continuation = false       # also run make bif for each set (slower)
 
 [field]             # thesis Table 6.1 (1D): exponential kernels, long-range inhibition
 kernel = "exponential"

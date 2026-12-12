@@ -136,4 +136,40 @@ const ROOT = dirname(@__DIR__)
         λp = sort(eigvals(point_jacobian(u, p)), by = real, rev = true)[1]
         @test λf ≈ λp atol = 1e-6
     end
+
+    @testset "initial conditions" begin
+        p = model_params(load_config(joinpath(ROOT, "params", "default.toml")))
+        eqs = find_equilibria(p)
+        u0 = initial_state(p, Dict("perturb" => "none"))
+        @test u0 ≈ eqs[1]
+        a = 1e-4
+        u1 = initial_state(p, Dict("perturb" => "eigenvector", "amplitude" => a))
+        λ, v = leading_mode(point_jacobian(eqs[1], p))
+        @test u1 ≈ eqs[1] .+ a .* real.(v)
+        @test pick_state(eqs, [NextGenExplorer.mass_probe(u, p) for u in eqs], "lowest") == 1
+    end
+
+    # The ring simulation must linearise to exactly field_matrix at each mode.
+    @testset "field simulation matches the dispersion relation" begin
+        for c in ("1.0", "inf")
+            cfg = load_config(joinpath(ROOT, "params", "shunting.toml"); overrides = ["field.c=$c", "etaE=0.33"])
+            p, f = model_params(cfg), field_params(cfg)
+            u = field_steady_states(p, f)[1]
+            L, N, m = 4 * 2π / 1.5, 32, 4
+            g = RingGrid(L, N)
+            F = field_rhs(p, f, g)
+            y = homogeneous_field_state(F, u)
+            du = zeros(length(y))
+            F(du, y, nothing, 0.0)
+            @test maximum(abs, du) < 1e-8                      # homogeneous state is steady
+            λ, v = leading_mode(field_matrix(u, p, f, 2π * m / L))
+            # J·Re(v e^{ikx}) = Re(λ v e^{ikx}): directional derivative along the mode
+            h = 1e-6
+            yp = add_field_mode!(copy(y), F, v, m, h)
+            dup = zeros(length(y)); F(dup, yp, nothing, 0.0)
+            Jv = (dup .- du) ./ h
+            target = add_field_mode!(zeros(length(y)), F, λ .* v, m, 1.0)
+            @test maximum(abs, Jv .- target) < 1e-4 * (1 + maximum(abs, target))
+        end
+    end
 end
