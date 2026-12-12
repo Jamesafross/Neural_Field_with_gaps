@@ -1,14 +1,14 @@
 # simulate_field.jl
 # Time simulation of the E–I neural FIELD model on a ring (periodic 1D
-# domain), with the same kernels, delays and parameters as the stability
-# analysis in field.jl (`make sim FIELD=1`).
+# domain; grid in core/ring.jl), with the same kernels, delays and
+# parameters as the stability analysis in model/field.jl (`make sim FIELD=1`).
 #
 # Method (pseudo-spectral, exact in the linear part):
 # - R and V of both populations live on a grid x_j = jL/N.
 # - Each synaptic drive Ψ_AB = w_AB ⊗ R_B (with delays) is LINEAR in R_B, so
 #   it is computed mode by mode in a real Fourier basis
 #   {1, cos(k_m x), sin(k_m x)}, k_m = 2πm/L. For mode k, Ŵ(k, λ) is the
-#   same rational function as in field.jl, realised as ż = A(k) z + b R̂_B,
+#   same rational function as in core/kernels.jl, realised as ż = A(k) z + b R̂_B,
 #   Ψ̂ = c(k)·z (no delays: Ψ̂ = Ŵ(k) R̂_B). The cos and sin parts of a mode
 #   obey the same equations, because Ŵ depends on k only through k².
 # - U_AB, P_AB (the second-order synapse) are also kept per mode, and U is
@@ -19,55 +19,18 @@
 # field_matrix(u, p, f, k_m) for every ring mode, so growth rates measured
 # in a simulation can be compared directly with the dispersion relation.
 
-"""
-    RingGrid
-
-Periodic grid of `N` points (N even) on a ring of length `L`: positions `x`,
-synthesis matrix `S` (column j = basis function j on the grid: 1, then
-cos/sin pairs, then the Nyquist cosine), its inverse `T` (grid → Fourier
-coefficients) and the wavenumber `kcol[j]` of each column.
-"""
-struct RingGrid
-    L::Float64
-    N::Int
-    x::Vector{Float64}
-    S::Matrix{Float64}
-    T::Matrix{Float64}
-    kcol::Vector{Float64}
-end
-
-function RingGrid(L, N)
-    iseven(N) || error("n_x must be even, got $N")
-    x = collect(0:N-1) .* (L / N)
-    S = zeros(N, N)
-    kcol = zeros(N)
-    S[:, 1] .= 1.0
-    for m in 1:N÷2-1
-        k = 2π * m / L
-        S[:, 2m] .= cos.(k .* x)
-        S[:, 2m+1] .= sin.(k .* x)
-        kcol[2m] = kcol[2m+1] = k
-    end
-    S[:, N] .= cos.((π * N / L) .* x)
-    kcol[N] = π * N / L
-    return RingGrid(Float64(L), N, x, S, inv(S), kcol)
-end
-
-"Columns of mode m: `(cos column, sin column)`; the sin column is 0 for m = 0."
-mode_columns(g::RingGrid, m) = m == 0 ? (1, 0) : (2m, 2m + 1)
-
-# One synaptic connection, per Fourier column: either a plain transfer W
-# (no delays, nz = 0) or a realisation (A, c) with input vector e_nz.
+# One synaptic connection, per Fourier column m: either a plain transfer
+# Ŵ(k_m) (no delays, n_kernel = 0) or a realisation ż = A z + e_n R̂, Ψ̂ = c·z.
 struct FieldConn
-    src::Int                 # 1 = R_E, 2 = R_I
-    α::Float64
-    nz::Int
-    W::Vector{Float64}       # nz = 0
-    A::Array{Float64,3}      # nz × nz × N
-    cv::Matrix{Float64}      # nz × N
-    zoff::Int
-    Uoff::Int
-    Poff::Int
+    source::Int                       # 1 = R_E, 2 = R_I
+    α::Float64                        # synaptic rate
+    n_kernel::Int                     # kernel states per Fourier column
+    static_transfer::Vector{Float64}  # Ŵ(k_m), used when n_kernel = 0
+    kernel_A::Array{Float64,3}        # n_kernel × n_kernel × N
+    kernel_c::Matrix{Float64}         # n_kernel × N
+    kernel_offset::Int                # where this connection's states start in u
+    U_offset::Int
+    P_offset::Int
 end
 
 """
@@ -80,15 +43,16 @@ connection EE, EI, IE, II: kernel states z (nz × N, mode-major), Û (N), P̂ (N
 as Fourier coefficients.
 """
 struct FieldRHS{P}
-    p::P
-    g::RingGrid
-    conns::Vector{FieldConn}
-    len::Int
-    Rhat::Matrix{Float64}
-    Ureal::Matrix{Float64}
-    psi::Vector{Float64}
-    loc::Vector{Float64}
-    dloc::Vector{Float64}
+    p::P                          # model parameters
+    grid::RingGrid
+    connections::Vector{FieldConn}
+    n_total::Int                  # length of the state vector
+    # work buffers
+    R_modes::Matrix{Float64}      # Fourier coefficients of R_E, R_I (N × 2)
+    U_grid::Matrix{Float64}       # U of each connection on the grid (N × 4)
+    drive::Vector{Float64}        # Ψ̂ of one connection (N)
+    point_state::Vector{Float64}  # point-model state at one grid point
+    point_deriv::Vector{Float64}
 end
 
 """
@@ -100,67 +64,69 @@ Right-hand side of the field model on ring grid `g`, for model parameters
 function field_rhs(p, f, g::RingGrid)
     n_states(p) > 12 && error("Field time simulation does not support the potassium module yet")
     N = g.N
-    conns = FieldConn[]
-    off = 4N
+    connections = FieldConn[]
+    offset = 4N
     for (j, (name, _, iR)) in enumerate(CONNECTIONS)
         α = getproperty(p, Symbol("alpha", name))
-        tfs = [kernel_transfer(f.kernels[j], f.sigmas[j], f.c, k) for k in g.kcol]
-        if tfs[1] isa Number
+        transfers = [kernel_transfer(f.kernels[j], f.sigmas[j], f.c, k) for k in g.kcol]
+        if transfers[1] isa Number
             nz = 0
-            W, A, cv = Float64.(tfs), zeros(0, 0, N), zeros(0, N)
+            static, A, c = Float64.(transfers), zeros(0, 0, N), zeros(0, N)
         else
-            A1, _, _ = realize(tfs[1]...)
-            nz = size(A1, 1)
-            W, A, cv = zeros(N), zeros(nz, nz, N), zeros(nz, N)
+            nz = size(realize(transfers[1]...)[1], 1)
+            static, A, c = zeros(N), zeros(nz, nz, N), zeros(nz, N)
             for m in 1:N
-                Am, b, c = realize(tfs[m]...)
-                b == [zeros(nz - 1); 1.0] || error("unexpected realisation")
-                A[:, :, m] .= Am
-                cv[:, m] .= c
+                A_m, b_m, c_m = realize(transfers[m]...)
+                b_m == [zeros(nz - 1); 1.0] || error("unexpected realisation")
+                A[:, :, m] .= A_m
+                c[:, m] .= c_m
             end
         end
-        push!(conns, FieldConn(iR == 1 ? 1 : 2, α, nz, W, A, cv, off, off + nz * N, off + nz * N + N))
-        off += nz * N + 2N
+        push!(connections, FieldConn(iR == 1 ? 1 : 2, α, nz, static, A, c,
+                                     offset, offset + nz * N, offset + nz * N + N))
+        offset += nz * N + 2N
     end
-    return FieldRHS(p, g, conns, off, zeros(N, 2), zeros(N, 4), zeros(N), zeros(12), zeros(12))
+    return FieldRHS(p, g, connections, offset, zeros(N, 2), zeros(N, 4), zeros(N), zeros(12), zeros(12))
 end
 
 function (F::FieldRHS)(du, u, _, t)
-    N = F.g.N
-    mul!(view(F.Rhat, :, 1), F.g.T, view(u, 1:N))
-    mul!(view(F.Rhat, :, 2), F.g.T, view(u, 2N+1:3N))
-    @inbounds for (j, c) in enumerate(F.conns)
-        nz = c.nz
+    N = F.grid.N
+    mul!(view(F.R_modes, :, 1), F.grid.T, view(u, 1:N))
+    mul!(view(F.R_modes, :, 2), F.grid.T, view(u, 2N+1:3N))
+    @inbounds for (j, c) in enumerate(F.connections)
+        nz = c.n_kernel
         for m in 1:N
-            s = F.Rhat[m, c.src]
+            R_hat = F.R_modes[m, c.source]
             if nz == 0
-                F.psi[m] = c.W[m] * s
+                F.drive[m] = c.static_transfer[m] * R_hat
             else
-                base = c.zoff + (m - 1) * nz
-                acc = 0.0
+                # kernel states of this mode: ż = A z + e_nz R̂, Ψ̂ = c·z
+                base = c.kernel_offset + (m - 1) * nz
+                psi = 0.0
                 for r in 1:nz
-                    d = 0.0
+                    dz = 0.0
                     for q in 1:nz
-                        d += c.A[r, q, m] * u[base+q]
+                        dz += c.kernel_A[r, q, m] * u[base+q]
                     end
-                    du[base+r] = d
-                    acc += c.cv[r, m] * u[base+r]
+                    du[base+r] = dz
+                    psi += c.kernel_c[r, m] * u[base+r]
                 end
-                du[base+nz] += s
-                F.psi[m] = acc
+                du[base+nz] += R_hat
+                F.drive[m] = psi
             end
-            U, P = u[c.Uoff+m], u[c.Poff+m]
-            du[c.Uoff+m] = P
-            du[c.Poff+m] = c.α^2 * (F.psi[m] - U) - 2c.α * P
+            U, P = u[c.U_offset+m], u[c.P_offset+m]
+            du[c.U_offset+m] = P
+            du[c.P_offset+m] = c.α^2 * (F.drive[m] - U) - 2c.α * P
         end
-        mul!(view(F.Ureal, :, j), F.g.S, view(u, c.Uoff+1:c.Uoff+N))
+        mul!(view(F.U_grid, :, j), F.grid.S, view(u, c.U_offset+1:c.U_offset+N))
     end
-    loc, dl = F.loc, F.dloc
+    # local (nonlinear) R, V dynamics at each grid point, shared with the mass model
+    x, dx = F.point_state, F.point_deriv
     @inbounds for i in 1:N
-        loc[1], loc[2], loc[3], loc[4] = u[i], u[N+i], u[2N+i], u[3N+i]
-        loc[5], loc[7], loc[9], loc[11] = F.Ureal[i, 1], F.Ureal[i, 2], F.Ureal[i, 3], F.Ureal[i, 4]
-        point_rhs!(dl, loc, F.p)
-        du[i], du[N+i], du[2N+i], du[3N+i] = dl[1], dl[2], dl[3], dl[4]
+        x[1], x[2], x[3], x[4] = u[i], u[N+i], u[2N+i], u[3N+i]
+        x[5], x[7], x[9], x[11] = F.U_grid[i, 1], F.U_grid[i, 2], F.U_grid[i, 3], F.U_grid[i, 4]
+        point_rhs!(dx, x, F.p)
+        du[i], du[N+i], du[2N+i], du[3N+i] = dx[1], dx[2], dx[3], dx[4]
     end
     return du
 end
@@ -173,20 +139,20 @@ for the current rate fields R_E(x), R_I(x) in `y`, so a simulation starts
 without an artificial synaptic transient.
 """
 function equilibrate_synapses!(y, F::FieldRHS)
-    N = F.g.N
-    Rh = hcat(F.g.T * y[1:N], F.g.T * y[2N+1:3N])
-    for c in F.conns, m in 1:N
-        s = Rh[m, c.src]
-        if c.nz == 0
-            ψ = c.W[m] * s
+    N = F.grid.N
+    Rh = hcat(F.grid.T * y[1:N], F.grid.T * y[2N+1:3N])
+    for c in F.connections, m in 1:N
+        s = Rh[m, c.source]
+        if c.n_kernel == 0
+            ψ = c.static_transfer[m] * s
         else
-            b = zeros(c.nz); b[end] = s
-            z = -(c.A[:, :, m] \ b)
-            y[c.zoff+(m-1)*c.nz+1:c.zoff+m*c.nz] .= z
-            ψ = sum(c.cv[:, m] .* z)
+            b = zeros(c.n_kernel); b[end] = s
+            z = -(c.kernel_A[:, :, m] \ b)
+            y[c.kernel_offset+(m-1)*c.n_kernel+1:c.kernel_offset+m*c.n_kernel] .= z
+            ψ = sum(c.kernel_c[:, m] .* z)
         end
-        y[c.Uoff+m] = ψ
-        y[c.Poff+m] = 0.0
+        y[c.U_offset+m] = ψ
+        y[c.P_offset+m] = 0.0
     end
     return y
 end
@@ -198,8 +164,8 @@ Full field state for the homogeneous steady state `u` (12 entries, from
 [`field_steady_states`](@ref)).
 """
 function homogeneous_field_state(F::FieldRHS, u)
-    N = F.g.N
-    y = zeros(F.len)
+    N = F.grid.N
+    y = zeros(F.n_total)
     for i in 1:4
         y[(i-1)*N+1:i*N] .= u[i]
     end
@@ -215,7 +181,7 @@ R_I, V_I, then per connection z, U, P). This is the initial condition that
 excites exactly that linear mode.
 """
 function add_field_mode!(y, F::FieldRHS, v, m, a)
-    g, N = F.g, F.g.N
+    g, N = F.grid, F.grid.N
     cc, sc = mode_columns(g, m)
     shape_c = g.S[:, cc]
     shape_s = sc == 0 ? zeros(N) : g.S[:, sc]
@@ -223,16 +189,16 @@ function add_field_mode!(y, F::FieldRHS, v, m, a)
         y[(i-1)*N+1:i*N] .+= a .* (real(v[i]) .* shape_c .- imag(v[i]) .* shape_s)
     end
     off = 4
-    for c in F.conns
-        for r in 1:c.nz
-            y[c.zoff+(cc-1)*c.nz+r] += a * real(v[off+r])
-            sc == 0 || (y[c.zoff+(sc-1)*c.nz+r] -= a * imag(v[off+r]))
+    for c in F.connections
+        for r in 1:c.n_kernel
+            y[c.kernel_offset+(cc-1)*c.n_kernel+r] += a * real(v[off+r])
+            sc == 0 || (y[c.kernel_offset+(sc-1)*c.n_kernel+r] -= a * imag(v[off+r]))
         end
-        for (blk, idx) in ((c.Uoff, off + c.nz + 1), (c.Poff, off + c.nz + 2))
+        for (blk, idx) in ((c.U_offset, off + c.n_kernel + 1), (c.P_offset, off + c.n_kernel + 2))
             y[blk+cc] += a * real(v[idx])
             sc == 0 || (y[blk+sc] -= a * imag(v[idx]))
         end
-        off += c.nz + 2
+        off += c.n_kernel + 2
     end
     return y
 end
@@ -241,7 +207,7 @@ end
     field_sim_settings(cfg)
 
 Settings of `make sim FIELD=1` from `[simulate_field]` (falling back to
-`[simulate]` for `which_state`): see docs/parameters.md.
+`[simulate]` for `which_state`): see docs/src/parameters.md.
 """
 field_sim_settings(cfg) = merge(Dict{String,Any}("which_state" => get(get(cfg, "simulate", Dict()), "which_state", 1)),
                                 get(cfg, "simulate_field", Dict{String,Any}()))
@@ -340,7 +306,7 @@ function simulate_field(p, f, sc; state = nothing)
     prob = ODE.ODEProblem(F, y0, (0.0, t_end))
     sol = ODE.solve(prob, ODE.Tsit5(); saveat = Float64(get(sc, "save_every", 0.5)),
                     save_idxs = vcat(1:N, 2N+1:3N), abstol = 1e-9, reltol = 1e-7)
-    return (; sol, g, u, m, k, λ, kind, amplitude = a, F)
+    return (; sol, grid = g, u, m, k, λ, kind, amplitude = a, F)
 end
 
 """
@@ -353,7 +319,7 @@ the k = 0 mode the envelope (peaks) of the spatial mean's deviation is
 fitted instead. NaN if there are too few points.
 """
 function measured_growth(res)
-    g, N = res.g, res.g.N
+    g, N = res.grid, res.grid.N
     t = res.sol.t
     if res.m == 0
         # bulk mode: envelope of the deviation of the spatial mean, from its peaks
@@ -381,35 +347,36 @@ end
     classify_field_run(res)
 
 What the end of a field simulation looks like: returns `(label, k_dom)`
-with label "homogeneous steady", "bulk oscillation", "static pattern" or
+with label "decayed to homogeneous steady state", "still near onset: raise
+t_end", "new homogeneous steady state", "bulk oscillation", "static pattern" or
 "waves" (spatial pattern changing in time), and the dominant wavenumber of
 the final R_E profile.
 """
 function classify_field_run(res)
-    g, N = res.g, res.g.N
-    ys = res.sol.u
-    n = length(ys)
-    w = max(1, n - max(2, n ÷ 5)):n
-    REfin = ys[end][1:N]
-    μ = sum(REfin) / N
-    spread = maximum(REfin) - minimum(REfin)
-    ch = g.T * REfin
-    pw = [m == 0 ? 0.0 : hypot(ch[mode_columns(g, m)[1]], ch[mode_columns(g, m)[2]]) for m in 0:N÷2-1]
-    kdom = 2π * (argmax(pw) - 1) / g.L
-    means = [sum(view(y, 1:N)) / N for y in ys[w]]
-    tvar = maximum(means) - minimum(means)
-    R0 = ys[1][1:N]
+    g, N = res.grid, res.grid.N
+    snapshots = res.sol.u
+    n = length(snapshots)
+    last_fifth = max(1, n - max(2, n ÷ 5)):n
+    RE_final = snapshots[end][1:N]
+    μ = sum(RE_final) / N
+    spread = maximum(RE_final) - minimum(RE_final)
+    coeffs = g.T * RE_final
+    power = [m == 0 ? 0.0 : hypot(coeffs[mode_columns(g, m)[1]], coeffs[mode_columns(g, m)[2]]) for m in 0:N÷2-1]
+    kdom = 2π * (argmax(power) - 1) / g.L
+    means = [sum(view(y, 1:N)) / N for y in snapshots[last_fifth]]
+    mean_swing = maximum(means) - minimum(means)       # bulk oscillation at the end
+    R0 = snapshots[1][1:N]
     # size of the initial kick, in R_E (spatial spread, or deviation of the mean for k = 0)
-    s0 = max(maximum(R0) - minimum(R0), abs(sum(R0) / N - res.u[1]), 1e-300)
+    kick = max(maximum(R0) - minimum(R0), abs(sum(R0) / N - res.u[1]), 1e-300)
     tol = 1e-8 * (1 + abs(μ))
-    dev = max(spread, abs(μ - res.u[1]), tvar)
-    dev < max(tol, 0.5s0) && return ("decayed to homogeneous steady state", 0.0)
-    kdom = spread > 1e-3 * max(dev, tol) ? kdom : 0.0
-    dev < 20s0 && return ("still near onset: raise t_end", kdom)
-    if spread < 1e-3 * dev
-        return (tvar < 1e-3 * dev ? "new homogeneous steady state" : "bulk oscillation", 0.0)
+    deviation = max(spread, abs(μ - res.u[1]), mean_swing)
+    deviation < max(tol, 0.5kick) && return ("decayed to homogeneous steady state", 0.0)
+    kdom = spread > 1e-3 * max(deviation, tol) ? kdom : 0.0
+    deviation < 20kick && return ("still near onset: raise t_end", kdom)
+    if spread < 1e-3 * deviation
+        return (mean_swing < 1e-3 * deviation ? "new homogeneous steady state" : "bulk oscillation", 0.0)
     end
-    change = maximum(maximum(abs.(view(y, 1:N) .- REfin)) for y in ys[w])
+    change = maximum(maximum(abs.(view(y, 1:N) .- RE_final)) for y in snapshots[last_fifth])
     return (change < 1e-3 * spread ? "static pattern" : "waves", kdom)
 end
 
@@ -421,7 +388,7 @@ profiles, mean R_E), spacetime_RE.csv (first row x, then t followed by R_E
 on the grid) and summary.txt. Returns the summary NamedTuple.
 """
 function save_field_run(res, dir; title = "")
-    g, N = res.g, res.g.N
+    g, N = res.grid, res.grid.N
     t = res.sol.t
     RE = reduce(hcat, [y[1:N] for y in res.sol.u])
     RI = reduce(hcat, [y[N+1:2N] for y in res.sol.u])

@@ -1,20 +1,11 @@
 # events.jl
-# Fast, continuation-free location of bifurcations along one parameter,
-# using steady states plus eigenvalues only. Works at two levels:
-#   - mass  (point model): eigenvalues of the 12×12 Jacobian
-#   - field (spatial model): exact spectrum over wavenumbers k (field.jl)
-# Used by the sensitivity scan, parameter sampling and field onset curves,
-# where running BifurcationKit thousands of times would be too slow.
-
-"""
-    leading_eigenvalue(u, p)
-
-Eigenvalue with the largest real part of the point-model Jacobian at `u`.
-"""
-function leading_eigenvalue(u, p)
-    λ = eigvals(point_jacobian(u, p))
-    return λ[argmax(real.(λ))]
-end
+# Model-agnostic: fast, continuation-free location of bifurcations along one
+# parameter, using steady states plus eigenvalues only. A model supplies a
+# `Level` (how to find steady states and probe their stability, see
+# model/levels.jl) and `track_state` (which state at the next parameter value
+# continues a given one). Used by the sensitivity scan, parameter sampling,
+# field onset curves and the pipeline, where running BifurcationKit
+# thousands of times would be too slow.
 
 """
     Probe
@@ -27,7 +18,7 @@ its frequency `ω` and wavenumber `k`. Mode types:
 - `:hopf`: k = 0, complex pair (bulk oscillation)
 - `:turing`: k > 0, real (static spatial pattern)
 - `:turing_hopf`: k > 0, complex (travelling or standing waves)
-- `:short_wave`: fastest growth at the top of the k range (see `_mode_type` in field.jl)
+- `:short_wave`: fastest growth at the top of the k range (see [`mode_type`](@ref))
 """
 struct Probe
     growth::Float64
@@ -36,36 +27,65 @@ struct Probe
     k::Float64
 end
 
-_is_complex(λ) = abs(imag(λ)) > 1e-7 * (1 + abs(λ))
+"True if eigenvalue `λ` has a non-negligible imaginary part (an oscillatory mode)."
+is_oscillatory(λ) = abs(imag(λ)) > 1e-7 * (1 + abs(λ))
 
-"Mass-level probe: leading eigenvalue of the point model."
-function mass_probe(u, p)
-    λ = leading_eigenvalue(u, p)
-    return Probe(real(λ), _is_complex(λ) ? :hopf : :real, abs(imag(λ)), 0.0)
+"""
+    unstable_modes(ks, λs)
+
+Every unstable band of a dispersion curve: the local maxima of Re λ(k) with
+Re λ > 0, each as a [`Probe`](@ref) (type `:real`, `:hopf`, `:turing` or
+`:turing_hopf`). Empty if the steady state is stable.
+"""
+function unstable_modes(ks, λs)
+    g = real.(λs)
+    out = Probe[]
+    for i in eachindex(g)
+        g[i] > 0 || continue
+        left = i == 1 || g[i] >= g[i-1]
+        right = i == length(g) || g[i] >= g[i+1]
+        (left && right) || continue
+        push!(out, Probe(g[i], mode_type(ks, i, λs[i]), abs(imag(λs[i])), ks[i]))
+    end
+    return out
+end
+
+"""
+    mode_type(ks, i, λ)
+
+Type of the mode at wavenumber `ks[i]` with eigenvalue `λ`: `:real` / `:hopf`
+at k = 0, `:turing` / `:turing_hopf` at 0 < k < k_max, and `:short_wave`
+when the growth is largest at the top of the k range. A short-wave
+instability means the mode keeps growing as k → ∞, typically because the
+local (gap-junction) dynamics are unstable on their own and the kernel no
+longer couples neighbours at short wavelengths: there is no preferred
+pattern size, and simulations will show grid-scale structure.
+"""
+function mode_type(ks, i, λ)
+    k, cplx = ks[i], is_oscillatory(λ)
+    k == 0 && return cplx ? :hopf : :real
+    (i == length(ks) && length(ks) > 1) && return :short_wave
+    return cplx ? :turing_hopf : :turing
 end
 
 """
     Level
 
-Bundles how steady states are found and probed: `Level(:mass)` uses the
-point model, `field_level(f)` (field.jl) the spatial model with field
-settings `f`.
+Bundles how steady states are found and probed: `name`, `states(p)` (all
+steady states at parameters `p`) and `probe(u, p)` (a [`Probe`](@ref)).
+This model's levels are [`MASS`](@ref) (point model) and
+[`field_level`](@ref)`(f)` (field model with settings `f`).
 """
 struct Level{S,P}
     name::Symbol
     states::S      # p -> vector of steady states
     probe::P       # (u, p) -> Probe
 end
-Level(::Val{:mass}) = Level(:mass, find_equilibria, mass_probe)
-const MASS = Level(Val(:mass))
-
-_state_distance(u, w) = abs(u[1] - w[1]) + abs(u[3] - w[3]) + abs(u[2] - w[2]) + abs(u[4] - w[4])
-
 # Steady state at parameter value v closest to reference state u (or nothing).
 function _nearest_state(level, p, lens, v, u)
-    eqs = level.states(set(p, lens, v))
-    isempty(eqs) && return nothing
-    return eqs[argmin([_state_distance(u, w) for w in eqs])]
+    states = level.states(set(p, lens, v))
+    isempty(states) && return nothing
+    return states[argmin([state_distance(u, w) for w in states])]
 end
 
 """
@@ -146,9 +166,9 @@ function locate_events(p, lens, prange; level = MASS, n = 300, steps = 50)
         end
         isempty(data[i+1]) && continue
         for (u, r) in data[i]
-            j = argmin([_state_distance(u, w) for (w, _) in data[i+1]])
+            j = track_state(u, first.(data[i+1]))
+            isnothing(j) && continue
             w, s = data[i+1][j]
-            _state_distance(u, w) > 0.2 * (1 + abs(u[1]) + abs(u[2]) + abs(u[3]) + abs(u[4])) && continue
             sign(r) == sign(s) && continue
             ev = _bisect_stability(level, p, lens, vals[i], vals[i+1], u; steps)
             isnothing(ev) || push!(events, ev)

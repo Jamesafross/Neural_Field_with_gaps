@@ -1,9 +1,8 @@
-# config.jl
-# Read the shared parameter file (params/*.toml), apply command-line
-# overrides, and decide where results go.
+# parameters.jl
+# The model's parameter names and defaults, and the parameter NamedTuple
+# built from the [model] and [potassium] sections of a config.
 
-const PROJECT_ROOT = dirname(@__DIR__)
-
+"Parameters of the [model] section, in the order of the parameter NamedTuple."
 const MODEL_KEYS = (:tauE, :tauI, :DeltaE, :DeltaI, :etaE, :etaI, :kappavE, :kappavI, :kappavEI,
                     :kappaEE, :kappaEI, :kappaIE, :kappaII,
                     :alphaEE, :alphaEI, :alphaIE, :alphaII,
@@ -16,48 +15,6 @@ const MODEL_DEFAULTS = Dict("VsynEE" => 0.0, "VsynEI" => 0.0, "VsynIE" => 0.0, "
                             "kappavEI" => 0.0)
 
 """
-    load_config(path; overrides = String[])
-
-Parse a TOML parameter file and apply overrides of the form `key=value`
-(a [model] key) or `section.key=value`. Values use TOML syntax, e.g.
-`etaI=-14.5`, `explore.range1=[-20.0,0.0]`, `explore.param2=kappaIE`,
-`variant=gap-all-potassium` (the named model, see models.jl).
-"""
-function load_config(path; overrides = String[])
-    cfg = TOML.parsefile(path)
-    cfg["_source"] = abspath(path)
-    cfg["_overrides"] = String[]
-    return apply_overrides!(cfg, overrides)
-end
-
-"""
-    apply_overrides!(cfg, overrides)
-
-Apply `key=value` / `section.key=value` overrides to a config (see
-[`load_config`](@ref)) and record them in `cfg["_overrides"]`.
-"""
-function apply_overrides!(cfg, overrides)
-    append!(cfg["_overrides"], String.(overrides))
-    for ov in overrides
-        occursin('=', ov) || error("Override '$ov' should look like key=value")
-        key, val = strip.(split(ov, '=', limit = 2))
-        section, name = occursin('.', key) ? split(key, '.', limit = 2) : ("model", key)
-        section == "potassium" && !haskey(cfg, section) && (cfg[section] = Dict{String,Any}())
-        haskey(cfg, section) || error("Unknown section '$section' in override '$ov'")
-        if section == "model" && !(Symbol(name) in MODEL_KEYS) && !(name in ("synapses", "variant"))
-            error("Unknown model parameter '$name'. Known: $(join(MODEL_KEYS, ", "))")
-        end
-        # TOML syntax if it parses (numbers, booleans, lists), else a plain string
-        cfg[section][name] = try
-            TOML.parse("v = $val")["v"]
-        catch
-            String(val)
-        end
-    end
-    return cfg
-end
-
-"""
     model_params(cfg)
 
 Model parameters as a NamedTuple:
@@ -68,7 +25,7 @@ Model parameters as a NamedTuple:
   otherwise): `K_KEYS` (analytical model) and `POTASSIUM_KEYS` (thesis model)
 - `conductance::Bool` from `synapses = "current" | "conductance"`
 - `variant` (name), `gaps` (:none, :ii, :all), `ecs` (:none, :k, :thesis)
-  and `potassium::Bool` (ecs ≠ :none), from `[model] variant` (models.jl)
+  and `potassium::Bool` (ecs ≠ :none), from `[model] variant` (variants.jl)
 
 Errors on a missing required parameter or an unknown variant. An
 [explore]/[sweep] parameter that the variant does not have (e.g. kappavI
@@ -93,7 +50,7 @@ function model_params(cfg)
     anums = NamedTuple{K_KEYS}(Tuple(aval(s) for s in K_KEYS))
     p = merge(nums, knums, anums, (conductance = syn == "conductance", variant = name,
                                    gaps = spec.gaps, ecs = spec.ecs, potassium = spec.ecs !== :none))
-    _check_free(p, cfg)
+    _replace_params_missing_from_variant!(p, cfg)
     return p
 end
 
@@ -101,7 +58,7 @@ end
 # (e.g. kappavI does not exist in "nogap"). If one is not, replace it in `cfg`
 # by a drive or coupling parameter and say so, so that one params file works
 # with every MODEL=...
-function _check_free(p, cfg)
+function _replace_params_missing_from_variant!(p, cfg)
     free = free_params(p)
     for (sec, key) in (("explore", "param1"), ("explore", "param2"), ("sweep", "param3"))
         haskey(cfg, sec) || continue
@@ -134,23 +91,4 @@ Optic (lens) that BifurcationKit uses to vary the model parameter called
 function param_lens(name::AbstractString)
     is_model_param(name) || error("Unknown model parameter '$name'")
     return PropertyLens{Symbol(name)}()
-end
-
-"""
-    results_dir(cfg, kind)
-
-results/<parameter file name>[__<overrides>]/<kind>/ in the repository root.
-Also writes params_used.toml there, so every result folder records exactly
-the parameters that produced it (and can be passed back in as PARAMS).
-"""
-function results_dir(cfg, kind)
-    base = splitext(basename(cfg["_source"]))[1]
-    ovs = cfg["_overrides"]
-    tag = isempty(ovs) ? base : base * "__" * replace(join(ovs, "_"), r"[^A-Za-z0-9_.=+-]" => "")
-    dir = joinpath(PROJECT_ROOT, "results", tag, kind)
-    mkpath(dir)
-    open(joinpath(dir, "params_used.toml"), "w") do io
-        TOML.print(io, filter(kv -> !startswith(kv.first, "_"), cfg))
-    end
-    return dir
 end

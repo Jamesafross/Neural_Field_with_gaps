@@ -18,34 +18,53 @@ neural mass model with gap junctions. Main entry points:
 - [`load_config`](@ref)(path; overrides): read a parameter file
 - [`find_equilibria`](@ref), [`point_rhs!`](@ref), [`point_jacobian`](@ref): model building blocks
 
-See docs/ in the repository for guides. In the REPL, `?name` shows the
+Source layout: `core/` holds model-agnostic numerics (kernels as transfer
+functions, root finding, event location, ring grid), `model/` the E–I model
+itself, `analysis/` what the commands run, `cli/` parameter files and
+commands. See the documentation (docs/) for guides and the full API. In the REPL, `?name` shows the
 docstring of any function.
 """
 module NextGenExplorer
 
 using LinearAlgebra, Printf, Random, TOML
 using BifurcationKit
-import BifurcationKit: set   # extended for TiedLens (reproduce.jl)
+import BifurcationKit: set   # extended for TiedLens (core/tied_lens.jl)
 const BK = BifurcationKit
 import OrdinaryDiffEq as ODE
 using Plots
 
-include("model.jl")
-include("config.jl")
-include("models.jl")
-include("explore_mass.jl")
-include("simulate.jl")
-include("simulate_field.jl")
-include("events.jl")
-include("potassium.jl")
-include("field.jl")
-include("sensitivity.jl")
-include("field_scan.jl")
-include("sample.jl")
-include("sweep.jl")
-include("pipeline.jl")
-include("reproduce.jl")
-include("commands.jl")
+# core/: model-agnostic numerics (no knowledge of the E–I model)
+include("core/roots.jl")
+include("core/kernels.jl")
+include("core/events.jl")
+include("core/ring.jl")
+include("core/tied_lens.jl")
+
+# model/: the E–I next-generation neural mass / field model
+include("model/parameters.jl")
+include("model/variants.jl")
+include("model/equations.jl")
+include("model/potassium.jl")
+include("model/field.jl")
+include("model/levels.jl")
+
+# analysis/: what the commands run
+include("analysis/continuation.jl")
+include("analysis/crossings.jl")
+include("analysis/simulate_mass.jl")
+include("analysis/simulate_field.jl")
+include("analysis/fast_slow.jl")
+include("analysis/sensitivity.jl")
+include("analysis/field_scan.jl")
+include("analysis/sample.jl")
+include("analysis/sweep.jl")
+include("analysis/pipeline.jl")
+include("analysis/reproduce.jl")
+
+# cli/: parameter files, presets and the `make` commands
+include("cli/config.jl")
+include("cli/presets.jl")
+include("cli/commands.jl")
 
 export run_check, list_models, config_from_args, apply_overrides!,
        presets, load_preset, run_reproduce, reproduce_all, list_presets, mass_crossings, field_crossings, check_expectation,
