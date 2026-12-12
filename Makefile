@@ -5,11 +5,12 @@ MODEL ?=
 MODE ?=
 STAGE ?=
 FIELD ?=
-ARGS = $(PARAMS) $(if $(MODEL),variant=$(MODEL)) $(SET)
+PRESET ?=
+ARGS = $(if $(PRESET),preset=$(PRESET),$(PARAMS)) $(if $(MODEL),variant=$(MODEL)) $(SET)
 JULIA ?= julia --project=. -t auto
 RUN = $(JULIA) scripts/run.jl
 
-.PHONY: help setup test analyse sim explore pipeline clean
+.PHONY: help setup test analyse sim explore pipeline reproduce clean
 
 help:       ## list commands and modes
 	@$(RUN) help
@@ -31,6 +32,9 @@ explore:    ## MODE=sample (default) | sweep | sensitivity
 
 pipeline:   ## all stages, or STAGE=select | events | simpast
 	$(RUN) pipeline $(STAGE) $(ARGS)
+
+reproduce:  ## PRESET=name: check against the thesis + redraw; no PRESET: check all; MODE=check|list
+	$(RUN) reproduce $(MODE) $(ARGS)
 
 clean:      ## delete all results
 	rm -rf results

@@ -26,7 +26,18 @@ Parse a TOML parameter file and apply overrides of the form `key=value`
 function load_config(path; overrides = String[])
     cfg = TOML.parsefile(path)
     cfg["_source"] = abspath(path)
-    cfg["_overrides"] = collect(String, overrides)
+    cfg["_overrides"] = String[]
+    return apply_overrides!(cfg, overrides)
+end
+
+"""
+    apply_overrides!(cfg, overrides)
+
+Apply `key=value` / `section.key=value` overrides to a config (see
+[`load_config`](@ref)) and record them in `cfg["_overrides"]`.
+"""
+function apply_overrides!(cfg, overrides)
+    append!(cfg["_overrides"], String.(overrides))
     for ov in overrides
         occursin('=', ov) || error("Override '$ov' should look like key=value")
         key, val = strip.(split(ov, '=', limit = 2))
