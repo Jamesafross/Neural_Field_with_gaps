@@ -152,38 +152,63 @@ Find all steady states of the point model, without a starting guess.
 Method: for each R_E on a log grid in [Rmin, Rmax], the E voltage equation
 is solved exactly for R_I (it is at most quadratic in R_I), and the I voltage
 residual G(R_E) is evaluated on each root branch. Every sign change of G is
-refined by bisection. A double root exactly at a fold can be missed, which is
-harmless because continuation passes through folds anyway.
+refined by bisection. If κ_EI = 0 (E does not feel I, e.g. a balanced
+wizard-hat kernel in the field model) the E equation is solved alone first.
+A double root exactly at a fold can be missed, which is harmless because
+continuation passes through folds anyway.
 
 Returns a vector of 12-entry state vectors (empty if none found).
 """
 function find_equilibria(p; Rmin = 1e-6, Rmax = 1e3, n = 4000, bisect_steps = 100)
-    G(RE, br) = (RI = _RI_roots(RE, p)[br]; isnan(RI) ? NaN : steady_residuals(RE, RI, p)[4])
     grid = exp10.(range(log10(Rmin), log10(Rmax), length = n))
     states = Vector{Vector{Float64}}()
+    function add!(RE, RI)
+        VE, VI, _, _ = steady_residuals(RE, RI, p)
+        push!(states, [RE, VE, RI, VI, RE, 0.0, RI, 0.0, RE, 0.0, RI, 0.0])
+    end
+    if iszero(p.kappaEI)
+        # E does not feel I: solve the E equation alone, then I for each R_E
+        for RE in _scalar_roots(r -> steady_residuals(r, 1.0, p)[3], grid; bisect_steps),
+            RI in _scalar_roots(x -> steady_residuals(RE, x, p)[4], grid; bisect_steps)
+            add!(RE, RI)
+        end
+        return states
+    end
     for br in 1:2
-        Gs = [G(r, br) for r in grid]
-        for i in 1:n-1
-            (isnan(Gs[i]) || isnan(Gs[i+1]) || sign(Gs[i]) == sign(Gs[i+1])) && continue
-            a, b, ga = grid[i], grid[i+1], Gs[i]
-            for _ in 1:bisect_steps
-                m = (a + b) / 2
-                gm = G(m, br)
-                isnan(gm) && break
-                if sign(gm) == sign(ga)
-                    a, ga = m, gm
-                else
-                    b = m
-                end
-            end
-            RE = (a + b) / 2
+        G = r -> (ri = _RI_roots(r, p)[br]; isnan(ri) ? NaN : steady_residuals(r, ri, p)[4])
+        for RE in _scalar_roots(G, grid; bisect_steps)
             RI = _RI_roots(RE, p)[br]
-            isnan(RI) && continue
-            VE, VI, _, _ = steady_residuals(RE, RI, p)
-            push!(states, [RE, VE, RI, VI, RE, 0.0, RI, 0.0, RE, 0.0, RI, 0.0])
+            isnan(RI) || add!(RE, RI)
         end
     end
     return states
+end
+
+"""
+    _scalar_roots(f, grid; bisect_steps = 100)
+
+All roots of the scalar function `f` (which may return NaN where it is
+undefined) found as sign changes on `grid`, each refined by bisection.
+"""
+function _scalar_roots(f, grid; bisect_steps = 100)
+    G = [f(x) for x in grid]
+    roots = Float64[]
+    for i in 1:length(grid)-1
+        (isnan(G[i]) || isnan(G[i+1]) || sign(G[i]) == sign(G[i+1])) && continue
+        a, b, ga = grid[i], grid[i+1], G[i]
+        for _ in 1:bisect_steps
+            m = (a + b) / 2
+            gm = f(m)
+            isnan(gm) && break
+            if sign(gm) == sign(ga)
+                a, ga = m, gm
+            else
+                b = m
+            end
+        end
+        push!(roots, (a + b) / 2)
+    end
+    return roots
 end
 
 """

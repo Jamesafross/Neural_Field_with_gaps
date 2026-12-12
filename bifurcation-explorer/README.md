@@ -9,13 +9,19 @@ and 6), in Julia with BifurcationKit.
 ```
 make setup      # first time: install packages
 make check      # steady states and their stability (seconds)
-make bif        # automatic bifurcation diagram  -> results/default/bif_mass/
-make sim        # time simulation, same params   -> results/default/sim_mass/
+make bif        # mass model: automatic bifurcation diagram (continuation)
+make sim        # mass model: time simulation, same params
+make field      # field: bulk Hopf / Turing / Turing–Hopf onsets + onset map
+make sensitivity  # which parameters move each bifurcation most
+make sample     # sample many parameters, label regimes (patterns, waves, ...)
+make sweep      # 2-parameter diagrams over a third parameter
+make help       # list all commands
 make sim SET="etaI=-14.5"                 # one-off parameter change
 make bif PARAMS=params/shunting.toml      # another parameter file
 ```
 
-No make? Use `julia --project=. scripts/<check|bif_mass|sim_mass>.jl [file.toml] [name=value ...]`.
+No make? Use `julia --project=. scripts/<name>.jl [file.toml] [name=value ...]` with
+name one of check, bif_mass, sim_mass, field, sensitivity, sample, sweep.
 
 ## Documentation
 
@@ -23,6 +29,8 @@ No make? Use `julia --project=. scripts/<check|bif_mass|sim_mass>.jl [file.toml]
 - [docs/parameters.md](docs/parameters.md): every parameter and option
 - [docs/model.md](docs/model.md): equations, state vector, steady-state method
 - [docs/bifurcation-pipeline.md](docs/bifurcation-pipeline.md): what `make bif` does and how to read its output
+- [docs/field.md](docs/field.md): field instabilities (`make field`), kernels, mode types
+- [docs/exploring-parameter-space.md](docs/exploring-parameter-space.md): sensitivity, sampling, sweeps
 - [docs/roadmap.md](docs/roadmap.md): what comes next (field, extracellular K⁺)
 
 Every function has a docstring: in Julia, `using NextGenExplorer` then `?name`.
@@ -31,7 +39,8 @@ Every function has a docstring: in Julia, `using NextGenExplorer` then `?name`.
 
 ```
 params/        parameter files (default.toml, shunting.toml)
-src/           the NextGenExplorer module: model, config, explorer, simulation
+src/           the NextGenExplorer module: model, config, continuation, simulation,
+               field spectrum, events, sensitivity, sampling, sweeps
 scripts/       command-line entry points used by the Makefile
 docs/          guides
 results/       created by the commands

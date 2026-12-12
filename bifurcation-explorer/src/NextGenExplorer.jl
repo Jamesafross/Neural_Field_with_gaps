@@ -6,6 +6,10 @@ neural mass model with gap junctions. Main entry points:
 
 - [`run_bifurcation`](@ref)(cfg): automatic bifurcation diagram (`make bif`)
 - [`run_simulation`](@ref)(cfg): time simulation, same parameters (`make sim`)
+- [`run_field`](@ref)(cfg): field instabilities: bulk Hopf, Turing, Turing–Hopf (`make field`)
+- [`run_sensitivity`](@ref)(cfg): how much each parameter moves each bifurcation (`make sensitivity`)
+- [`run_sample`](@ref)(cfg): sample many parameters, label regimes (`make sample`)
+- [`run_sweep`](@ref)(cfg): 2-parameter diagrams over a third parameter (`make sweep`)
 - [`load_config`](@ref)(path; overrides): read a parameter file
 - [`find_equilibria`](@ref), [`point_rhs!`](@ref), [`point_jacobian`](@ref): model building blocks
 
@@ -14,7 +18,7 @@ docstring of any function.
 """
 module NextGenExplorer
 
-using LinearAlgebra, Printf, TOML
+using LinearAlgebra, Printf, Random, TOML
 using BifurcationKit
 const BK = BifurcationKit
 import OrdinaryDiffEq as ODE
@@ -24,10 +28,20 @@ include("model.jl")
 include("config.jl")
 include("explore_mass.jl")
 include("simulate.jl")
+include("events.jl")
+include("field.jl")
+include("sensitivity.jl")
+include("field_scan.jl")
+include("sample.jl")
+include("sweep.jl")
 
 export point_rhs!, point_rhs, point_jacobian, find_equilibria, steady_residuals, synchrony,
        load_config, model_params, param_lens,
        explore_point_model, summarize, plot_atlas, run_bifurcation,
-       simulate_mass, run_simulation
+       simulate_mass, run_simulation,
+       locate_events, Event, Probe, MASS, field_level,
+       field_params, field_steady_states, field_matrix, dispersion, unstable_modes, regime,
+       sensitivity, run_sensitivity, run_field, field_onset_map,
+       sample_regimes, run_sample, run_sweep
 
 end
