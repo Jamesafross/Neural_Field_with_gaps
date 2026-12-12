@@ -13,7 +13,7 @@ neural mass model with gap junctions. Main entry points:
 - [`load_config`](@ref)(path; overrides): read a parameter file
 - [`find_equilibria`](@ref), [`point_rhs!`](@ref), [`point_jacobian`](@ref): model building blocks
 
-See docs/ in the project folder for guides. In the REPL, `?name` shows the
+See docs/ in the repository for guides. In the REPL, `?name` shows the
 docstring of any function.
 """
 module NextGenExplorer

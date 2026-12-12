@@ -2,7 +2,7 @@ PARAMS ?= params/default.toml
 SET ?=
 JULIA ?= julia --project=. -t auto
 
-.PHONY: help setup check bif sim field sensitivity sample sweep clean
+.PHONY: help setup check bif sim field sensitivity sample sweep test clean
 
 help:         ## list commands
 	@grep -E '^[a-z]+:.*##' Makefile | sed 's/:.*##/  -/'
@@ -30,6 +30,9 @@ sample:       ## sample many parameters, label regimes (patterns, waves, ...)
 
 sweep:        ## 2-parameter diagrams over a third parameter
 	$(JULIA) scripts/sweep.jl $(PARAMS) $(SET)
+
+test:         ## run the test suite (fast checks of the model)
+	$(JULIA) -e 'using Pkg; Pkg.test()'
 
 clean:        ## delete all results
 	rm -rf results
