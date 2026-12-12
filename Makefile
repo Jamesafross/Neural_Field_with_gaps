@@ -2,7 +2,7 @@ PARAMS ?= params/default.toml
 SET ?=
 JULIA ?= julia --project=. -t auto
 
-.PHONY: help setup check bif sim field sensitivity sample sweep test clean
+.PHONY: help setup check bif sim field sensitivity sample sweep simfield select events simpast pipeline test clean
 
 help:         ## list commands
 	@grep -E '^[a-z]+:.*##' Makefile | sed 's/:.*##/  -/'
@@ -30,6 +30,21 @@ sample:       ## sample many parameters, label regimes (patterns, waves, ...)
 
 sweep:        ## 2-parameter diagrams over a third parameter
 	$(JULIA) scripts/sweep.jl $(PARAMS) $(SET)
+
+simfield:     ## field: time simulation on a ring, kicked along the critical mode
+	$(JULIA) scripts/sim_field.jl $(PARAMS) $(SET)
+
+select:       ## pipeline 1: sample, save interesting sets as parameter files
+	$(JULIA) scripts/select.jl $(PARAMS) $(SET)
+
+events:       ## pipeline 2: steady states + bifurcations near PARAMS -> events.csv
+	$(JULIA) scripts/events.jl $(PARAMS) $(SET)
+
+simpast:      ## pipeline 3: simulate just past each bifurcation in events.csv
+	$(JULIA) scripts/simpast.jl $(PARAMS) $(SET)
+
+pipeline:     ## select -> events -> simpast for every set, with summary
+	$(JULIA) scripts/pipeline.jl $(PARAMS) $(SET)
 
 test:         ## run the test suite (fast checks of the model)
 	$(JULIA) -e 'using Pkg; Pkg.test()'

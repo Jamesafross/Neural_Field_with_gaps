@@ -4,16 +4,93 @@
 #   make sim SET="etaI=-14.5"
 
 """
+    describe_states(states, growths; io = stdout)
+
+Print a numbered table of steady states (R_E, R_I) with their leading growth
+rate and stability, so a state can be chosen with `which_state`.
+"""
+function describe_states(states, probes; io = stdout)
+    println(io, length(states), " steady state(s):")
+    for (i, (u, pr)) in enumerate(zip(states, probes))
+        @printf(io, "  %d:  R_E = %.5g  R_I = %.5g  V_E = %.5g  V_I = %.5g   growth = %+.4g  %s%s\n",
+                i, u[1], u[3], u[2], u[4], pr.growth, pr.growth < 0 ? "stable" : "UNSTABLE",
+                pr.growth < 0 ? "" : " ($(pr.type)" * (pr.k > 0 ? ", k = $(round(pr.k, sigdigits = 4))" : "") *
+                (pr.ω > 0 ? ", ω = $(round(pr.ω, sigdigits = 4))" : "") * ")")
+    end
+end
+
+"""
+    pick_state(states, probes, which)
+
+Index of the steady state chosen by `which`: a number (1 = lowest R_E, as
+listed by [`describe_states`](@ref)), `"stable"` (first stable one),
+`"unstable"` (first unstable one), `"lowest"` or `"highest"` (by R_E).
+"""
+function pick_state(states, probes, which)
+    n = length(states)
+    which isa Integer && return clamp(Int(which), 1, n)
+    which isa AbstractFloat && return clamp(round(Int, which), 1, n)
+    w = String(which)
+    w == "lowest" && return argmin([u[1] for u in states])
+    w == "highest" && return argmax([u[1] for u in states])
+    if w in ("stable", "unstable")
+        i = findfirst(pr -> (pr.growth < 0) == (w == "stable"), probes)
+        isnothing(i) && (@warn "No $w steady state; using number 1"; return 1)
+        return i
+    end
+    error("which_state must be a number, \"stable\", \"unstable\", \"lowest\" or \"highest\", got \"$w\"")
+end
+
+"""
+    leading_mode(M)
+
+Eigenvalue with the largest real part of the matrix `M` and its eigenvector,
+scaled so that its largest entry among the first four (R_E, V_E, R_I, V_I)
+is exactly 1. Returns `(λ, v)`.
+"""
+function leading_mode(M)
+    F = eigen(M)
+    i = argmax(real.(F.values))
+    v = F.vectors[:, i]
+    j = argmax(abs.(v[1:4]))
+    return F.values[i], v ./ v[j]
+end
+
+"""
+    perturb_settings(sc)
+
+`(kind, amplitude, seed)` from a [simulate] / [simulate_field] section:
+`perturb` ("eigenvector", "relative", "cos", "random" or "none"),
+`amplitude` (default 1e-3) and `seed`. The older key `perturbation` still
+works and means a relative kick of that size.
+"""
+function perturb_settings(sc; default = "relative")
+    kind = String(get(sc, "perturb", default))
+    a = Float64(get(sc, "amplitude", get(sc, "perturbation", 1e-3)))
+    return kind, a, Int(get(sc, "seed", 1))
+end
+
+"""
     initial_state(p, sc)
 
-Initial condition from the [simulate] section: either a steady state
-(`initial = "steady_state"`, chosen by `which_state`, with a relative kick of
-size `perturbation` to R_E and R_I) or an explicit list of 12 numbers.
+Initial condition from the [simulate] section. With `initial =
+"steady_state"` (default), all steady states are listed and one is chosen by
+`which_state` (see [`pick_state`](@ref)), then kicked according to `perturb`:
+
+- `"relative"`: R_E → (1 + a) R_E, R_I → (1 - a) R_I
+- `"eigenvector"`: u + a·Re(v), v the leading eigenvector of the Jacobian
+  (largest of its R/V entries = 1), i.e. along the mode that is about to
+  grow (or decays slowest)
+- `"random"`: R and V of both populations moved by a·N(0,1)·(1 + |value|)
+- `"none"`: start exactly on the steady state
+
+with `a = amplitude`. `initial` can also be an explicit list of 12 numbers
+(16 with the potassium module).
 """
 function initial_state(p, sc)
     init = get(sc, "initial", "steady_state")
     if init isa AbstractVector
-        length(init) == 12 || error("simulate.initial needs 12 numbers, got $(length(init))")
+        length(init) in (12, 16) || error("simulate.initial needs 12 numbers (16 with potassium), got $(length(init))")
         return Float64.(init)
     end
     eqs = find_equilibria(p)
@@ -21,12 +98,29 @@ function initial_state(p, sc)
         @warn "No steady state found; starting from R = 0.1, V = -1, U = 0.1"
         return [0.1, -1.0, 0.1, -1.0, 0.1, 0.0, 0.1, 0.0, 0.1, 0.0, 0.1, 0.0]
     end
-    k = clamp(Int(get(sc, "which_state", 1)), 1, length(eqs))
-    length(eqs) > 1 && println("Found $(length(eqs)) steady states; starting near number $k (R_E = $(round(eqs[k][1], sigdigits = 4)))")
+    probes = [mass_probe(u, p) for u in eqs]
+    describe_states(eqs, probes)
+    k = pick_state(eqs, probes, get(sc, "which_state", 1))
     u0 = copy(eqs[k])
-    ε = Float64(get(sc, "perturbation", 1e-3))
-    u0[1] *= 1 + ε
-    u0[3] *= 1 - ε
+    kind, a, seed = perturb_settings(sc)
+    println("Starting from steady state $k, perturbation: $kind, amplitude $a")
+    if kind == "relative"
+        u0[1] *= 1 + a
+        u0[3] *= 1 - a
+    elseif kind == "eigenvector"
+        λ, v = leading_mode(point_jacobian(u0, p))
+        @printf("Leading eigenvalue λ = %.5g %+.5gi (predicted growth rate %.4g)\n", real(λ), imag(λ), real(λ))
+        u0 .+= a .* real.(v)
+    elseif kind == "random"
+        rng = Random.MersenneTwister(seed)
+        for i in 1:4
+            u0[i] += a * randn(rng) * (1 + abs(u0[i]))
+        end
+    elseif kind != "none"
+        error("simulate.perturb must be \"relative\", \"eigenvector\", \"random\" or \"none\", got \"$kind\"")
+    end
+    u0[1] = max(u0[1], 1e-12)
+    u0[3] = max(u0[3], 1e-12)
     return u0
 end
 
