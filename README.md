@@ -6,42 +6,43 @@ and 6), in Julia with BifurcationKit.
 
 ## Quick start
 
-Seven commands, each with a mode, plus `make docs`:
+Install once (`make setup`, or `julia --project=. -e 'using Pkg; Pkg.instantiate()'`),
+then work in Julia:
 
-```
-make setup                     # first time: install packages
-make test                      # test suite
-make docs                      # build this documentation site (docs/build/)
-
-make analyse                   # steady states + stability (instant)
-make analyse MODE=bif          # mass model: automatic bifurcation diagram (continuation)
-make analyse MODE=field        # field: bulk Hopf / Turing / Turing–Hopf onsets + onset map
-make analyse MODE=potassium    # extracellular K⁺: fast–slow picture (a -potassium model)
-make analyse MODE=models       # list the named models
-
-make sim                       # mass model time series
-make sim FIELD=1               # field on a ring, kicked along the critical mode
-
-make explore                   # sample parameter space, label regimes
-make explore MODE=sweep        # 2-parameter diagrams over a third parameter
-make explore MODE=sensitivity  # which parameters move each bifurcation most
-
-make pipeline                  # sample -> bifurcations -> simulate past each one
-make pipeline STAGE=select     # ... or one stage: select | events | simpast
-
-make reproduce PRESET=thesis_fig4_10   # check a thesis figure and redraw it
-make reproduce MODE=list       # all thesis presets
-
-make help                      # all commands and modes
+```julia
+julia --project=. -t auto
+julia> using NextGenExplorer
+julia> p = load_params("thesis_fig4_5b")   # a thesis preset, or "default", "shunting", a file path
+julia> check(p)                            # steady states + stability (instant)
+julia> r = bif(p)                          # automatic bifurcation diagram (figure shown)
+julia> r.hopfs                             # the Hopf points
+julia> sim(p; etaI = -10)                  # time simulation, any parameter as a keyword
+julia> field(p)                            # field: bulk Hopf / Turing / Turing–Hopf onsets
+julia> simfield(p; kappavI = 1.0)          # field simulation on a ring
+julia> sample(p; n = 200)                  # sample parameter space, label regimes
+julia> reproduce("thesis_fig4_10")         # check a thesis figure and redraw it
 ```
 
-Options for every command: `PARAMS=params/shunting.toml` (parameter file) or
-`PRESET=thesis_fig4_18` (a named set from params/presets.toml),
-`MODEL=gap-all-potassium` (named model), `SET="etaI=-14.5 simulate.t_end=500"`
-(one-off changes).
+Also `potassium`, `sweep`, `sensitivity`, `autoexplore` (the pipeline); `list_presets()`,
+`list_models()`, and `?bif` for help on any function. Every run saves its
+files in `results/<name>/<kind>/` and returns the results and figures.
+After the first call everything is fast, since Julia stays compiled.
 
-No make? `julia --project=. -t auto scripts/run.jl <command> [mode] [file.toml] [name=value ...]`,
-e.g. `scripts/run.jl analyse bif params/shunting.toml etaE=0.3`; `scripts/run.jl help` lists them.
+**Examples** in [examples/](examples/) reproduce the thesis figures, one
+file per chapter: `julia --project=. -t auto examples/thesis_ch4_mass.jl`
+(or `include` it in the REPL).
+
+**From the shell**, for batch runs, the same analyses are make commands:
+
+```
+make analyse [MODE=bif|field|potassium|models]   make sim [FIELD=1]
+make explore [MODE=sweep|sensitivity]            make pipeline [STAGE=select|events|simpast]
+make reproduce PRESET=thesis_fig4_10             make test     make docs     make help
+```
+
+with `PRESET=name` or `PARAMS=file.toml`, `MODEL=name` and
+`SET="etaI=-14.5 simulate.t_end=500"`. See
+[getting-started.md](docs/src/getting-started.md).
 
 ## Documentation
 
@@ -52,7 +53,7 @@ docstrings: **https://jamesafross.github.io/Neural_Field_with_gaps/dev/**
 
 The guides are also readable here, in docs/src/:
 
-- [getting-started.md](docs/src/getting-started.md): install, commands, workflow, interactive use
+- [getting-started.md](docs/src/getting-started.md): install, working in Julia, changing parameters, examples, make commands
 - [parameters.md](docs/src/parameters.md): every parameter and option
 - [model.md](docs/src/model.md): equations, state vector, steady-state method
 - [bifurcation-pipeline.md](docs/src/bifurcation-pipeline.md): what `make analyse MODE=bif` does and how to read its output
@@ -78,7 +79,8 @@ src/           the NextGenExplorer module:
   core/        model-agnostic numerics (kernels, root finding, event finder, ring grid)
   model/       the E–I model (parameters, variants, equations, K⁺, field linearisation)
   analysis/    continuation, simulations, sampling, sweeps, pipeline, thesis checks
-  cli/         parameter files, presets, the make commands
+  cli/         interactive functions (bif, sim, …), parameter files, presets, the make commands
+examples/      scripts reproducing the thesis figures with the interactive functions
 scripts/       run.jl, the single command-line entry point used by the Makefile
 test/          test suite (make test)
 docs/          documentation site: guides in docs/src/, `make docs` builds it

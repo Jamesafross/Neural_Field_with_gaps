@@ -64,7 +64,7 @@ function run_sweep(cfg)
                   ls = kind == :fold ? :dash : :solid, colorbar = true)
         end
     end
-    savefig(pc, joinpath(dir, "curves.png"))
+    save_figure(pc, joinpath(dir, "curves.png"))
 
     pts = [(r.value, q) for r in runs for q in r.res.codim2_points]
     open(joinpath(dir, "codim2_points.csv"), "w") do io
@@ -80,7 +80,7 @@ function run_sweep(cfg)
         scatter!(p1, first.(sel), [x[2].p1 for x in sel], label = uppercase(string(t)))
         scatter!(p2, first.(sel), [x[2].p2 for x in sel])
     end
-    savefig(plot(p1, p2, layout = (1, 2), size = (1100, 420)), joinpath(dir, "codim2_points.png"))
+    save_figure(plot(p1, p2, layout = (1, 2), size = (1100, 420)), joinpath(dir, "codim2_points.png"))
     println("Saved results in ", dir)
     return runs
 end

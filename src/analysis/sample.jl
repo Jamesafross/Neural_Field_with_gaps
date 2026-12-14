@@ -136,7 +136,7 @@ function run_sample(cfg)
     end
     push!(panels, leg)
     nc = min(3, length(panels))
-    savefig(plot(panels..., layout = length(panels), size = (380 * nc, 330 * cld(length(panels), nc))),
+    save_figure(plot(panels..., layout = length(panels), size = (380 * nc, 330 * cld(length(panels), nc))),
             joinpath(dir, "regimes.png"))
     println("Saved results in ", dir)
     return names, X, res

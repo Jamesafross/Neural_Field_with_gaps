@@ -23,7 +23,7 @@ src/
     levels.jl          MASS and field_level(f): how the event finder sees this model
   analysis/            what the commands run (continuation, crossings, simulations,
                        fast–slow, sensitivity, sampling, sweeps, pipeline, thesis checks)
-  cli/                 parameter files and overrides, presets, the make commands
+  cli/                 interactive functions (bif, sim, …), parameter files and overrides, presets, the make commands
 ```
 
 Dependencies go one way: `core` uses nothing else in the package, `model`

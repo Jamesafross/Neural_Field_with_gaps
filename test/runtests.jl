@@ -187,4 +187,34 @@ const ROOT = dirname(@__DIR__)
         q = NextGenExplorer.set(model_params(cfg), NextGenExplorer.explore_lens(cfg), 0.3)
         @test q.kappavE == q.kappavI == q.kappavEI == 0.3
     end
+    @testset "interactive functions" begin
+        # sources: file name, file path, preset, loaded config (copied)
+        p = load_params("default")
+        @test model_params(p).etaI == model_params(load_config(joinpath(ROOT, "params", "default.toml"))).etaI
+        @test load_params("shunting.toml")["model"]["synapses"] == "conductance"
+        @test haskey(load_params("thesis_fig4_3"), "_preset")
+        q = load_params(p; etaI = -14, variant = "gap-all")
+        @test model_params(q).etaI == -14 && model_params(q).variant == "gap-all"
+        @test model_params(p).etaI != -14                  # original untouched
+        # settings found by name; ambiguous ones resolved by the analysis
+        q = load_params(p; param1 = "etaE", range1 = [0, 10], c = Inf, kernel = "wizard_hat")
+        @test q["explore"]["param1"] == "etaE" && q["explore"]["range1"] == [0, 10]
+        @test q["field"]["c"] == Inf && q["field"]["kernel"] == "wizard_hat"
+        @test_throws ErrorException load_params(p; t_end = 10.0)
+        @test load_params(p; prefer = ["simulate"], t_end = 10.0)["simulate"]["t_end"] == 10.0
+        @test load_params(p; simulate_field = (t_end = 7.0, perturb = "cos"))["simulate_field"]["t_end"] == 7.0
+        q = load_params(p; ranges = (etaE = [0.0, 1.0],))
+        @test q["sample"]["ranges"] == Dict("etaE" => [0.0, 1.0])
+        @test load_params("thesis_fig6_3"; A1 = 2.0)["potassium"]["A1"] == 2.0
+        @test_throws ErrorException load_params(p; not_a_setting = 1)
+        @test_throws ErrorException load_params("no_such_preset")
+        # a run: result, parameters, folder and figures recorded
+        r = check(p; show = false)
+        @test r isa Run && r.result isa Vector && !isempty(r.result)
+        r = sim(p; t_end = 20.0, t_plot = 10.0, show = false)
+        @test r.t[end] ≈ 20.0
+        @test length(r.figures) == 1 && first(r.figures[1]) == "timeseries.png"
+        @test isfile(joinpath(r.dirs[1], "timeseries.png")) && figure(r) === figure(r, "timeseries")
+        @test r.params["simulate"]["t_end"] == 20.0
+    end
 end

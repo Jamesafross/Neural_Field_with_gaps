@@ -183,7 +183,7 @@ function run_simulation(cfg)
     p2 = plot(t[w], [ZE[w] ZI[w]], label = ["|Z_E|" "|Z_I|"], xlabel = "t", ylabel = "synchrony")
     p3 = plot(RE[w], VE[w], xlabel = "R_E", ylabel = "V_E", label = "", title = "phase plane (E)")
     p4 = plot(t, RE, xlabel = "t", ylabel = "R_E", label = "", title = "whole run")
-    savefig(plot(p1, p2, p3, p4, layout = (2, 2), size = (1100, 700)), joinpath(dir, "timeseries.png"))
+    save_figure(plot(p1, p2, p3, p4, layout = (2, 2), size = (1100, 700)), joinpath(dir, "timeseries.png"))
     open(joinpath(dir, "timeseries.csv"), "w") do io
         println(io, "t,RE,VE,RI,VI")
         for i in eachindex(t)
