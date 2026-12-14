@@ -9,8 +9,10 @@
 using NextGenExplorer
 
 # Fig 4.3: a single population; gap junctions create oscillations through a
-# Hopf as kappav grows (Hopf at kappavE ≈ 0.97, beta band).
-bif("thesis_fig4_3")
+# Hopf as kappav grows (Hopf at kappavE ≈ 0.97, beta band). Periodic-orbit
+# continuation is very slow for this set (slow time constants, tau = 15), so
+# it is switched off here; Fig 4.4 shows the oscillation by simulation.
+bif("thesis_fig4_3"; periodic_orbits = false)
 
 # Fig 4.4: just past that Hopf (kappavE = 1.2): beta oscillations of R, V and |Z|.
 sim("thesis_fig4_4")
