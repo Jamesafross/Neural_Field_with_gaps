@@ -90,7 +90,7 @@ function run_sensitivity(cfg)
             orientation = :h, yflip = true, legend = false, xlabel = "shift in $s1 per +1%",
             title = @sprintf("%s at %s = %.4g", ev.type, s1, ev.param), titlefontsize = 9)
     end
-    savefig(plot(panels..., layout = length(panels), size = (500 * min(length(panels), 3),
+    save_figure(plot(panels..., layout = length(panels), size = (500 * min(length(panels), 3),
                  400 * cld(length(panels), 3))), joinpath(dir, "sensitivity.png"))
     println("\nSaved results in ", dir)
     return events, table

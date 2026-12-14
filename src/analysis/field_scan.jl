@@ -79,7 +79,7 @@ function run_field(cfg)
         plot!(pd, f.ks, real.(λs), color = TYPE_COLORS[ev.type], ls = side < 0 ? :dot : :solid,
               label = side > 0 ? "$(ev.type) at $s1=$(round(ev.param, sigdigits = 4))" : "")
     end
-    savefig(pd, joinpath(dir, "dispersion.png"))
+    save_figure(pd, joinpath(dir, "dispersion.png"))
 
     println("\nOnset map: $n2 values of $s2 × $n1 of $s1 …")
     om = field_onset_map(p, f, lens1, range1, lens2, range2; n1, n2)
@@ -97,7 +97,7 @@ function run_field(cfg)
         scatter!(pm, [x[2].param for x in pts], first.(pts), color = TYPE_COLORS[t],
                  ms = 3, msw = 0, label = TYPE_NAMES[t])
     end
-    savefig(pm, joinpath(dir, "onset_map.png"))
+    save_figure(pm, joinpath(dir, "onset_map.png"))
     println("Saved results in ", dir)
     return events, om
 end

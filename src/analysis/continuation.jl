@@ -349,7 +349,7 @@ function run_bifurcation(cfg)
     dir = results_dir(cfg, "bif_mass")
     summarize(res)
     open(io -> summarize(res; io), joinpath(dir, "summary.txt"), "w")
-    savefig(plot_atlas(res), joinpath(dir, "atlas.png"))
+    save_figure(plot_atlas(res), joinpath(dir, "atlas.png"))
     println("\nSaved results in ", dir)
     return res
 end

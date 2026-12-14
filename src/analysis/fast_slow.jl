@@ -78,7 +78,7 @@ function run_potassium(cfg)
         K = max.(sol[13, :], 1e-3)
         plot!(pl, K, sol[1, :], color = :orange, alpha = 0.6, label = "simulation")
     end
-    savefig(pl, joinpath(dir, "fast_slow.png"))
+    save_figure(pl, joinpath(dir, "fast_slow.png"))
     println("Saved results in ", dir)
     return full, rows
 end

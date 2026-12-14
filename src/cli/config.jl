@@ -58,11 +58,11 @@ the parameters that produced it (and can be passed back in as PARAMS).
 function results_dir(cfg, kind)
     base = splitext(basename(cfg["_source"]))[1]
     ovs = cfg["_overrides"]
-    tag = isempty(ovs) ? base : base * "__" * replace(join(ovs, "_"), r"[^A-Za-z0-9_.=+-]" => "")
+    tag = isempty(ovs) ? base : base * "__" * replace(join(ovs, "_"), r"[^A-Za-z0-9_.=+,-]" => "")
     dir = joinpath(PROJECT_ROOT, "results", tag, kind)
     mkpath(dir)
     open(joinpath(dir, "params_used.toml"), "w") do io
         TOML.print(io, filter(kv -> !startswith(kv.first, "_"), cfg))
     end
-    return dir
+    return _record_dir(dir)
 end

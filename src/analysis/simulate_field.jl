@@ -401,7 +401,7 @@ function save_field_run(res, dir; title = "")
     h2 = heatmap(g.x, t, RI', xlabel = "x", ylabel = "t", title = "R_I(x, t)", c = :viridis)
     p3 = plot(g.x, [RE[:, end] RI[:, end]], label = ["R_E" "R_I"], xlabel = "x", title = "final profile")
     p4 = plot(t, vec(sum(RE, dims = 1)) ./ N, xlabel = "t", ylabel = "mean R_E", label = "", title = "spatial mean")
-    savefig(plot(h1, h2, p3, p4, layout = (2, 2), size = (1100, 800), plot_title = title), joinpath(dir, "spacetime.png"))
+    save_figure(plot(h1, h2, p3, p4, layout = (2, 2), size = (1100, 800), plot_title = title), joinpath(dir, "spacetime.png"))
     open(joinpath(dir, "spacetime_RE.csv"), "w") do io
         println(io, "t\\x,", join((@sprintf("%.6g", x) for x in g.x), ","))
         for (i, ti) in enumerate(t)
