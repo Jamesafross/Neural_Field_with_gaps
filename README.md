@@ -23,7 +23,7 @@ julia> sample(p; n = 200)                  # sample parameter space, label regim
 julia> reproduce("thesis_fig4_10")         # check a thesis figure and redraw it
 ```
 
-Also `potassium`, `sweep`, `sensitivity`, `pipeline`; `list_presets()`,
+Also `potassium`, `sweep`, `sensitivity`, `autoexplore` (the pipeline); `list_presets()`,
 `list_models()`, and `?bif` for help on any function. Every run saves its
 files in `results/<name>/<kind>/` and returns the results and figures.
 After the first call everything is fast, since Julia stays compiled.

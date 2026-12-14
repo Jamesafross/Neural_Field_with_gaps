@@ -7,7 +7,7 @@ neural mass model with gap junctions.
 Interactive use (cli/interactive.jl): [`load_params`](@ref) then
 [`check`](@ref), [`bif`](@ref), [`field`](@ref), [`potassium`](@ref),
 [`sim`](@ref), [`simfield`](@ref), [`sample`](@ref), [`sweep`](@ref),
-[`sensitivity`](@ref), [`pipeline`](@ref), [`reproduce`](@ref). Each takes a
+[`sensitivity`](@ref), [`autoexplore`](@ref) (the pipeline), [`reproduce`](@ref). Each takes a
 preset name, parameter file or loaded config plus keyword changes, saves its
 results, and returns a [`Run`](@ref). They call the functions below, which
 the `make` commands also use:
@@ -76,7 +76,7 @@ include("cli/commands.jl")
 include("cli/interactive.jl")
 
 # interactive (REPL) interface: cli/interactive.jl
-export load_params, check, bif, field, potassium, sim, simfield, sample, sweep, pipeline, reproduce,
+export load_params, check, bif, field, potassium, sim, simfield, sample, sweep, autoexplore, reproduce,
        Run, figure, save_figure
 
 export run_check, list_models, config_from_args, apply_overrides!,

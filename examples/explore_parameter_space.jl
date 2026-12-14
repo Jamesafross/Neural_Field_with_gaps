@@ -19,7 +19,7 @@ names, X, results = sample(p; n = 300, ranges = (etaE = [0.0, 10.0], etaI = [-30
 sweep(p; param3 = "etaE", values = [3.0, 5.0, 7.0])
 
 # The whole chain, keeping 2 sets per regime; or one stage at a time.
-pipeline(p; per_label = 1, max_sims = 6)
-# pipeline(p; stage = "select")
-# pipeline(p; stage = "events")
-# pipeline(p; stage = "simpast")
+autoexplore(p; per_label = 1, max_sims = 6)
+# autoexplore(p; stage = "select")
+# autoexplore(p; stage = "events")
+# autoexplore(p; stage = "simpast")

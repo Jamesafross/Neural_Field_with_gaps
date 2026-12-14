@@ -50,7 +50,7 @@ julia> res, summary = simfield(p; kappavI = 1.0)   # field simulation on a ring
 | [`sample`](@ref)`(p)` | Sample parameter space, label regimes | `make explore` |
 | [`sweep`](@ref)`(p)` | Bifurcation curves for several values of a third parameter | `make explore MODE=sweep` |
 | [`sensitivity`](@ref)`(p)` | Which parameters move each bifurcation most | `make explore MODE=sensitivity` |
-| [`pipeline`](@ref)`(p; stage)` | Sample → bifurcations → simulate past each | `make pipeline [STAGE=…]` |
+| [`autoexplore`](@ref)`(p; stage)` | Sample → bifurcations → simulate past each | `make pipeline [STAGE=…]` |
 | [`reproduce`](@ref)`(name)` | Check a thesis preset and redraw its figure | `make reproduce PRESET=…` |
 
 `list_presets()` lists the thesis presets, `list_models()` the named models,

@@ -336,13 +336,14 @@ sensitivity(p::Union{AbstractString,Symbol,AbstractDict} = "default"; show = isi
     _interactive("sensitivity", run_sensitivity, p, kw; prefer = ["sensitivity", "explore"], show)
 
 """
-    pipeline(p = "default"; stage = "all", kw...)
+    autoexplore(p = "default"; stage = "all", kw...)
 
 The whole chain: sample parameter sets, find the bifurcations near each,
 simulate just past each one. `stage = "select"`, `"events"` or `"simpast"`
-runs one stage. Same as `make pipeline [STAGE=…]`. $_SHOW_DOC
+runs one stage. Same as `make pipeline [STAGE=…]` (not called `pipeline`,
+which is a Base Julia function). $_SHOW_DOC
 """
-function pipeline(p = "default"; stage = "all", show = isinteractive(), kw...)
+function autoexplore(p = "default"; stage = "all", show = isinteractive(), kw...)
     modes = COMMANDS["pipeline"][2]
     haskey(modes, stage) || error("Unknown stage '$stage'. Stages: $(join(sort(collect(keys(modes))), ", "))")
     return _interactive(stage == "all" ? "pipeline" : stage, modes[stage][1], p, kw;
